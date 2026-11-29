@@ -4,52 +4,158 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>About the Data — My-Hosp-Star</title>
+  <meta name="description" content="Data sources, live dataset completeness dashboard, reporting periods, and transparency guidelines for My-Hosp-Star." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="../assets/css/main.css" />
   <style>
-    .about-hero { background:linear-gradient(135deg,var(--blue-800),var(--blue-700));padding:var(--space-10) 0;color:white; }
-    .about-hero h1 { font-family:var(--font-display);font-weight:800;font-size:var(--text-3xl);color:white;margin-bottom:var(--space-2); }
-    .about-hero p { color:rgba(255,255,255,.7); }
-    .about-body { padding:var(--space-10) 0;max-width:780px;margin:0 auto; }
-    .about-section { margin-bottom:var(--space-8); }
-    .about-section h2 { font-family:var(--font-display);font-weight:700;font-size:var(--text-2xl);color:var(--grey-900);margin-bottom:var(--space-4); }
-    .about-section h3 { font-family:var(--font-display);font-weight:700;font-size:var(--text-lg);color:var(--grey-800);margin:var(--space-5) 0 var(--space-2); }
-    .about-section p { font-size:var(--text-sm);color:var(--grey-600);line-height:1.9;margin-bottom:var(--space-3); }
-    .about-section ul { list-style:disc;margin-left:var(--space-5);margin-bottom:var(--space-3); }
-    .about-section ul li { font-size:var(--text-sm);color:var(--grey-600);line-height:1.9; }
-    .update-steps { counter-reset:steps; }
-    .update-step { display:flex;gap:var(--space-4);margin-bottom:var(--space-4);align-items:flex-start; }
-    .update-step::before { counter-increment:steps;content:counter(steps);display:flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:50%;background:var(--color-primary);color:white;font-weight:700;font-size:var(--text-sm);flex-shrink:0; }
-    .update-step-content { flex:1; }
-    .update-step-title { font-weight:700;color:var(--grey-900);margin-bottom:4px;font-size:var(--text-sm); }
-    .update-step-desc { font-size:var(--text-sm);color:var(--grey-600);line-height:1.7; }
-    .info-box { background:var(--blue-50);border:1px solid var(--blue-100);border-radius:var(--radius-lg);padding:var(--space-4);margin:var(--space-4) 0;font-size:var(--text-sm);color:var(--blue-700);line-height:1.7; }
-    .warning-box { background:var(--color-warning-bg);border:1px solid #fcd34d;border-radius:var(--radius-lg);padding:var(--space-4);margin:var(--space-4) 0;font-size:var(--text-sm);color:#92400e;line-height:1.7; }
+    .about-hero {
+      background: radial-gradient(circle at 85% 20%, rgba(20, 184, 160, 0.22), transparent 45%),
+                  linear-gradient(135deg, var(--blue-900) 0%, var(--blue-700) 65%, var(--teal-700) 100%);
+      padding: var(--space-10) 0 var(--space-8);
+      color: white;
+    }
+    .about-hero h1 {
+      font-family: var(--font-display); font-weight: 800;
+      font-size: clamp(var(--text-2xl), 4vw, var(--text-4xl));
+      color: white; letter-spacing: -0.02em; margin-bottom: var(--space-2);
+    }
+    .about-hero p { color: rgba(255,255,255,0.78); max-width: 600px; }
+
+    .about-body { padding: var(--space-8) 0 var(--space-12); max-width: 920px; margin: 0 auto; }
+
+    .health-card {
+      background: var(--white); border: 1px solid var(--grey-200);
+      border-radius: var(--radius-2xl); padding: var(--space-6);
+      margin-bottom: var(--space-6); box-shadow: var(--shadow-sm);
+    }
+    .health-header {
+      display: flex; justify-content: space-between; align-items: flex-start;
+      gap: var(--space-4); flex-wrap: wrap; margin-bottom: var(--space-5);
+    }
+    .health-title {
+      font-family: var(--font-display); font-weight: 800;
+      font-size: var(--text-xl); color: var(--grey-900);
+    }
+    .health-sub { font-size: var(--text-xs); color: var(--grey-500); margin-top: 4px; }
+    .health-actions { display: flex; gap: var(--space-2); flex-wrap: wrap; }
+
+    .health-kpis {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: var(--space-3); margin-bottom: var(--space-6);
+    }
+    .health-kpi {
+      background: var(--grey-50); border: 1px solid var(--grey-200);
+      border-radius: var(--radius-xl); padding: var(--space-4);
+    }
+    .health-kpi-label {
+      font-size: var(--text-xs); font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.05em; color: var(--grey-500);
+    }
+    .health-kpi-val {
+      font-family: var(--font-display); font-weight: 800;
+      font-size: var(--text-2xl); color: var(--grey-900); margin-top: 4px; line-height: 1.1;
+    }
+    .health-kpi-sub { font-size: var(--text-xs); color: var(--grey-500); margin-top: 4px; }
+
+    .completeness-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: var(--space-4);
+    }
+    .comp-item {
+      background: var(--grey-50); border: 1px solid var(--grey-100);
+      border-radius: var(--radius-lg); padding: var(--space-3) var(--space-4);
+    }
+    .comp-head {
+      display: flex; justify-content: space-between; align-items: baseline;
+      font-size: var(--text-sm); margin-bottom: 6px;
+    }
+    .comp-label { font-weight: 600; color: var(--grey-800); }
+    .comp-pct { font-family: var(--font-display); font-weight: 800; color: var(--color-primary); }
+    .comp-bar { height: 7px; background: var(--grey-200); border-radius: 100px; overflow: hidden; margin-bottom: 5px; }
+    .comp-bar-fill { height: 100%; border-radius: 100px; transition: width 0.6s ease; }
+    .comp-count { font-size: var(--text-xs); color: var(--grey-500); }
+
+    .about-card {
+      background: var(--white); border: 1px solid var(--grey-200);
+      border-radius: var(--radius-xl); padding: var(--space-6);
+      margin-bottom: var(--space-5); box-shadow: var(--shadow-sm);
+    }
+    .about-card h2 {
+      font-family: var(--font-display); font-weight: 800;
+      font-size: var(--text-xl); color: var(--grey-900); margin-bottom: var(--space-3);
+    }
+    .about-card h3 {
+      font-family: var(--font-display); font-weight: 700;
+      font-size: var(--text-base); color: var(--grey-800); margin: var(--space-4) 0 var(--space-2);
+    }
+    .about-card p { font-size: var(--text-sm); color: var(--grey-600); line-height: 1.85; margin-bottom: var(--space-3); }
+    .about-card ul { list-style: disc; margin-left: var(--space-5); margin-bottom: var(--space-3); }
+    .about-card ul li { font-size: var(--text-sm); color: var(--grey-600); line-height: 1.85; }
+
+    .scope-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4);
+      margin: var(--space-4) 0;
+    }
+    .scope-col {
+      border-radius: var(--radius-lg); padding: var(--space-4);
+      border: 1px solid var(--grey-200);
+    }
+    .scope-col.does { background: var(--teal-50); border-color: var(--teal-100); }
+    .scope-col.does-not { background: var(--grey-50); }
+    .scope-col h3 { margin-top: 0; font-size: var(--text-sm); text-transform: uppercase; letter-spacing: 0.04em; }
+
+    .info-box {
+      background: var(--blue-50); border: 1px solid var(--blue-200);
+      border-radius: var(--radius-lg); padding: var(--space-4);
+      margin: var(--space-4) 0; font-size: var(--text-sm); color: var(--blue-800); line-height: 1.75;
+    }
+    .warning-box {
+      background: var(--color-warning-bg); border: 1px solid #fcd34d;
+      border-radius: var(--radius-lg); padding: var(--space-4);
+      margin: var(--space-4) 0; font-size: var(--text-sm); color: #92400e; line-height: 1.75;
+    }
+
+    @media (max-width: 700px) {
+      .scope-grid { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body>
+
   <header class="site-header" role="banner">
     <div class="container header-inner">
-      <a href="../index.html" class="site-logo">
-        <div class="logo-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></div>
-        <div class="logo-text"><span class="logo-title">My-Hosp-Star</span><span class="logo-sub">Kementerian Kesihatan Malaysia</span></div>
+      <a href="../index.html" class="site-logo" aria-label="My-Hosp-Star — Home">
+        <div class="logo-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5">
+            <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>
+            <polyline points="9 22 9 12 15 12 15 22"/>
+          </svg>
+        </div>
+        <div class="logo-text">
+          <span class="logo-title">My-Hosp-Star</span>
+          <span class="logo-sub">Kementerian Kesihatan Malaysia</span>
+        </div>
       </a>
-      <nav class="site-nav">
+      <nav class="site-nav" aria-label="Main navigation">
         <a href="../index.html" class="nav-link">Home</a>
         <a href="hospitals.html" class="nav-link">Find Hospitals</a>
         <a href="compare.html" class="nav-link">Compare</a>
         <a href="methodology.html" class="nav-link">Methodology</a>
-        <a href="about-data.html" class="nav-link active">About Data</a>
+        <a href="about-data.html" class="nav-link active" aria-current="page">About Data</a>
       </nav>
-      <button class="mobile-menu-btn" aria-label="Open navigation"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg></button>
+      <button class="mobile-menu-btn" aria-label="Open navigation menu" aria-expanded="false">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
+        </svg>
+      </button>
     </div>
   </header>
 
   <section class="about-hero">
     <div class="container">
       <h1>About the Data</h1>
-      <p>Where the data comes from, what it means, and how it is kept up to date.</p>
+      <p>Live dataset completeness, official KKM data provenance, reporting cycles, and interpretation guidance.</p>
     </div>
   </section>
 
@@ -57,103 +163,264 @@
     <div class="container">
       <div class="about-body">
 
-        <section class="about-section">
-          <h2>Data Source</h2>
-          <p>All hospital quality data displayed on this platform is sourced from <strong>Kementerian Kesihatan Malaysia (KKM)</strong> — the Ministry of Health Malaysia.</p>
-          <p>The data includes HPIA (Hospital Performance Indicator Assessment), CliSQI, Cluster Performance, MyPSQ/PSQ-18 patient satisfaction, and Casemix indicators collected and published by KKM as part of its hospital performance monitoring programme.</p>
+        <section class="health-card" aria-labelledby="health-title">
+          <div class="health-header">
+            <div>
+              <h2 class="health-title" id="health-title">Live Dataset Health &amp; Completeness</h2>
+              <div class="health-sub" id="health-status-text">Inspecting live dataset…</div>
+            </div>
+            <div class="health-actions">
+              <button type="button" class="btn btn-outline btn-sm" id="reload-data-btn">↻ Reload Live Data</button>
+              <button type="button" class="btn btn-primary btn-sm" id="download-all-csv-btn" disabled>Download Full CSV</button>
+            </div>
+          </div>
+
+          <div class="health-kpis" id="health-kpis">
+            <div class="health-kpi"><div class="skeleton skeleton-title"></div><div class="skeleton skeleton-sub"></div></div>
+            <div class="health-kpi"><div class="skeleton skeleton-title"></div><div class="skeleton skeleton-sub"></div></div>
+            <div class="health-kpi"><div class="skeleton skeleton-title"></div><div class="skeleton skeleton-sub"></div></div>
+            <div class="health-kpi"><div class="skeleton skeleton-title"></div><div class="skeleton skeleton-sub"></div></div>
+          </div>
+
+          <div style="font-size:var(--text-xs);font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--grey-500);margin-bottom:var(--space-3)">
+            Indicator Coverage Across Hospitals
+          </div>
+          <div class="completeness-grid" id="completeness-grid"></div>
+        </section>
+
+        <section class="about-card">
+          <h2>Data Source &amp; Provenance</h2>
+          <p>All hospital quality indicators displayed on <strong>My-Hosp-Star</strong> are sourced from <strong>Kementerian Kesihatan Malaysia (KKM)</strong> — the Ministry of Health Malaysia.</p>
+          <p>The platform brings together HPIA (Hospital Performance Indicator for Accountability), CliSQI, Cluster Hospital Performance, MyPSQ/PSQ-18 patient satisfaction, and Casemix datasets published as part of KKM's hospital quality monitoring programme.</p>
           <div class="info-box">
-            📋 <strong>Official source:</strong> Kementerian Kesihatan Malaysia (KKM) Hospital Performance Data.<br>
-            This platform presents KKM data in a UI/UX-friendly format.
+            📋 <strong>Live Sheet Synchronisation:</strong> This portal reads directly from the published KKM My-Hosp-Star spreadsheet and caches results briefly in your browser session for fast navigation. Click <strong>Reload Live Data</strong> above at any time to pull the latest edits immediately.
           </div>
         </section>
 
-        <section class="about-section">
-          <h2>Reporting Period</h2>
-          <p>Each hospital record shows the reporting year for which data is available. Not all hospitals have data for the same year — some may have more recent data, others may be pending submission.</p>
-          <p>The reporting year is displayed on every hospital page:</p>
-          <ul>
-            <li><strong>Data year</strong> — the year to which the performance data relates</li>
-            <li><strong>Last updated</strong> — when this record was last updated in the dataset</li>
-          </ul>
-          <p>This platform never presents old data as if it were current. Where data is from a prior period, the year is always shown.</p>
-        </section>
-
-        <section class="about-section">
-          <h2>What the Data Does and Does Not Show</h2>
-          <h3>What it shows</h3>
-          <ul>
-            <li>Hospital performance across standardised KKM indicators</li>
-            <li>Patient-reported satisfaction from the MyPSQ/PSQ-18 survey</li>
-            <li>Clinical services quality from CliSQI</li>
-            <li>Cluster collaboration performance</li>
-            <li>Casemix complexity and resource performance</li>
-          </ul>
-          <h3>What it does not show</h3>
-          <ul>
-            <li>Individual patient records or outcomes</li>
-            <li>Real-time bed availability or waiting times</li>
-            <li>Private hospital data</li>
-            <li>Guarantee of individual clinical outcomes</li>
-            <li>Emergency triage capability or response times</li>
-          </ul>
+        <section class="about-card">
+          <h2>What This Data Shows — and Does Not Show</h2>
+          <div class="scope-grid">
+            <div class="scope-col does">
+              <h3 style="color:var(--teal-700)">✓ What it shows</h3>
+              <ul>
+                <li>Hospital performance across standardised KKM quality domains</li>
+                <li>Patient-reported satisfaction from MyPSQ / PSQ-18 surveys</li>
+                <li>National and state peer average benchmarks</li>
+                <li>Cluster roles, collaboration performance, and nearby facilities</li>
+                <li>Case complexity (CMI) and resource performance</li>
+              </ul>
+            </div>
+            <div class="scope-col does-not">
+              <h3 style="color:var(--grey-700)">✕ What it does not show</h3>
+              <ul>
+                <li>Individual patient outcomes or clinician ratings</li>
+                <li>Real-time emergency wait times or live bed occupancy</li>
+                <li>Private sector or university hospital data</li>
+                <li>Guarantees of individual clinical outcomes</li>
+                <li>Live ambulance or emergency triage availability</li>
+              </ul>
+            </div>
+          </div>
           <div class="warning-box">
-            ⚠️ <strong>This is not medical advice.</strong> Hospital performance indicators support informed comparison and should not be used as the sole basis for hospital selection. In an emergency, contact 999 or go to your nearest emergency department immediately.
+            ⚠️ <strong>Medical Disclaimer:</strong> This platform is an informational and comparison tool, not medical advice. Hospital selection should consider clinical urgency, specialist referral requirements, and clinician guidance. In an emergency, call <strong>999</strong> or go to the nearest emergency department immediately.
           </div>
         </section>
 
-        <section class="about-section">
-          <h2>Missing Data</h2>
-          <p>Not all hospitals have complete data for every indicator. This may be because:</p>
-          <ul>
-            <li>The hospital did not submit data for that indicator in the current reporting period</li>
-            <li>The indicator is not applicable to that hospital type</li>
-            <li>Data collection is in progress</li>
-            <li>Data has been suppressed due to small numbers</li>
-          </ul>
-          <p>Missing values are <strong>never</strong> shown as zero. The platform uses clear labels: <em>Not available</em>, <em>Not applicable</em>, <em>Pending</em>, etc. See the <a href="methodology.html#data-quality">Data Quality section</a> of the Methodology page for full definitions.</p>
+        <section class="about-card">
+          <h2>Reporting Periods &amp; Missing Data</h2>
+          <p>Every hospital record clearly displays its <strong>reporting year</strong> and <strong>last updated</strong> timestamp. Historical records are never disguised as current-year data.</p>
+          <p>Not all hospitals report every indicator in every cycle. Missing figures may reflect indicator applicability (e.g., specialist-only metrics), ongoing verification, or small-sample statistical suppression.</p>
+          <p>Missing values are <strong>never shown as zero</strong> — instead they display explicit statuses such as <em>Not available</em>, <em>Not applicable</em>, or <em>Pending</em>. Review full definitions on the <a href="methodology.html#data-quality">Methodology page</a>.</p>
         </section>
 
-        <section class="about-section">
-          <h2>Source Data vs Displayed Data</h2>
-          <p>This platform distinguishes between:</p>
+        <section class="about-card">
+          <h2>Source Values vs Displayed Values</h2>
           <ul>
-            <li><strong>Source data</strong> — the original values from the KKM dataset (e.g. an official score of 4.52)</li>
-            <li><strong>Displayed data</strong> — how values are formatted for readability (e.g. displayed as 4.5 / ★★★★½)</li>
+            <li><strong>Source values</strong> — the official numeric scores and star ratings provided in the KKM dataset</li>
+            <li><strong>Displayed values</strong> — rounded numeric scores (e.g., 1 decimal place) and half-star visual indicators for rapid scanning</li>
           </ul>
-          <p>Where an authoritative overall score is supplied by KKM, that official score is used. Calculated composite scores are only used where KKM has not provided one.</p>
+          <p>National and state averages shown in benchmark charts are computed live from all hospitals that have valid numeric scores for each domain.</p>
         </section>
 
-        <section class="about-section">
-          <h2>Limitations</h2>
+        <section class="about-card">
+          <h2>Limitations &amp; Feedback</h2>
           <ul>
-            <li>Hospital performance data reflects aggregated institutional performance, not individual clinician quality</li>
-            <li>Rankings and comparisons are based on the available dataset and reporting year</li>
-            <li>Some hospitals may not have reported for the most recent year</li>
-            <li>Patient satisfaction data reflects survey respondents and may not represent all patients</li>
-            <li>Casemix data should be interpreted relative to hospital type and case complexity, not as an absolute quality measure</li>
+            <li>Performance indicators reflect facility-wide aggregated results rather than individual departments or practitioners</li>
+            <li>Patient satisfaction reflects survey respondents and should be weighed alongside clinical accountability indicators</li>
+            <li>Casemix figures reflect patient acuity and complexity; higher Case Mix Index values indicate more complex clinical caseloads</li>
           </ul>
-        </section>
-
-        <section class="about-section">
-          <h2>Contact & Feedback</h2>
-          <p>For questions about the underlying data, contact <strong>Kementerian Kesihatan Malaysia</strong> through the official KKM channels.</p>
-          <p>For questions about this platform, raise an issue on the GitHub repository.</p>
+          <p style="margin-top:var(--space-4)">For questions regarding official KKM performance metrics, please refer to Kementerian Kesihatan Malaysia channels. For technical issues or suggestions about this web portal, open an issue on the project's GitHub repository.</p>
         </section>
 
       </div>
     </div>
   </main>
 
-  <footer class="site-footer">
+  <div class="compare-tray" id="compare-tray" role="region" aria-label="Hospital comparison" aria-live="polite"></div>
+
+  <footer class="site-footer" role="contentinfo">
     <div class="container">
-      <div class="footer-bottom" style="border-top:none;padding-top:0">
-        <span>© <script>document.write(new Date().getFullYear())</script> My-Hosp-Star</span>
-        <span>Data: Ministry of Health Malaysia (KKM)</span>
+      <div class="footer-disclaimer">
+        This website is an information tool and does not provide medical advice.
+        Patient satisfaction reflects reported patient experience and should be considered alongside clinical and operational quality indicators.
+        Data source: Ministry of Health Malaysia (Kementerian Kesihatan Malaysia).
+      </div>
+      <div class="footer-grid">
+        <div>
+          <div class="footer-brand">
+            <div class="footer-logo-text">My-Hosp-Star</div>
+            <div class="footer-tagline">Transparent hospital quality data for the Malaysian public.</div>
+          </div>
+          <p style="font-size:var(--text-xs);color:rgba(255,255,255,0.45);line-height:1.7">
+            Data source: Kementerian Kesihatan Malaysia (KKM).
+          </p>
+        </div>
+        <div>
+          <div class="footer-col-title">Hospitals</div>
+          <div class="footer-links">
+            <a href="hospitals.html">Find Hospitals</a>
+            <a href="compare.html">Compare Hospitals</a>
+          </div>
+        </div>
+        <div>
+          <div class="footer-col-title">Learn</div>
+          <div class="footer-links">
+            <a href="methodology.html">Methodology</a>
+            <a href="about-data.html">About the Data</a>
+          </div>
+        </div>
+        <div>
+          <div class="footer-col-title">Quick States</div>
+          <div class="footer-links">
+            <a href="hospitals.html?state=Selangor">Selangor</a>
+            <a href="hospitals.html?state=Kuala+Lumpur">Kuala Lumpur</a>
+            <a href="hospitals.html?state=Johor">Johor</a>
+            <a href="hospitals.html">All states →</a>
+          </div>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© <span data-current-year></span> My-Hosp-Star</span>
+        <span>Data: Ministry of Health Malaysia · <a href="about-data.html">Data transparency</a></span>
       </div>
     </div>
   </footer>
+
   <script src="../assets/js/sheets.js"></script>
   <script src="../assets/js/config.js"></script>
   <script src="../assets/js/app.js"></script>
+  <script>
+  (function initAboutDataPage() {
+    const reloadBtn   = document.getElementById('reload-data-btn');
+    const downloadBtn = document.getElementById('download-all-csv-btn');
+    const statusText  = document.getElementById('health-status-text');
+    const kpisEl      = document.getElementById('health-kpis');
+    const compEl      = document.getElementById('completeness-grid');
+
+    function formatLoadedTime(iso) {
+      if (!iso) return 'Just now';
+      try {
+        return new Date(iso).toLocaleString('en-MY', {
+          dateStyle: 'medium',
+          timeStyle: 'short',
+        });
+      } catch {
+        return iso;
+      }
+    }
+
+    function renderHealthDashboard() {
+      const stats      = DataStore.getStats();
+      const benchmarks = DataStore.getBenchmarks();
+      const comp       = benchmarks.completeness;
+      const meta       = DataStore.meta || {};
+      const sourceTxt  = meta.loaded_from || 'Static JSON fallback';
+      const cacheNote  = meta.cached ? ' (session cache)' : ' (fresh fetch)';
+
+      statusText.textContent = `Source: ${sourceTxt}${cacheNote} · Synced ${formatLoadedTime(meta.loaded_at)}`;
+      downloadBtn.disabled   = stats.total === 0;
+
+      kpisEl.innerHTML = `
+        <div class="health-kpi">
+          <div class="health-kpi-label">Total Hospitals</div>
+          <div class="health-kpi-val">${stats.total}</div>
+          <div class="health-kpi-sub">${stats.clusters} hospital clusters</div>
+        </div>
+        <div class="health-kpi">
+          <div class="health-kpi-label">Coverage</div>
+          <div class="health-kpi-val">${stats.states}</div>
+          <div class="health-kpi-sub">States &amp; Federal Territories</div>
+        </div>
+        <div class="health-kpi">
+          <div class="health-kpi-label">Latest Data Year</div>
+          <div class="health-kpi-val">${Utils.escapeHtml(meta.reporting_year || '—')}</div>
+          <div class="health-kpi-sub">Most recent cycle in sheet</div>
+        </div>
+        <div class="health-kpi">
+          <div class="health-kpi-label">National Avg Quality</div>
+          <div class="health-kpi-val">${stats.avgOverall != null ? `${Utils.formatScore(stats.avgOverall)} / 5` : '—'}</div>
+          <div class="health-kpi-sub">${stats.avgSatisfaction != null ? `Avg satisfaction: ${Utils.formatPct(stats.avgSatisfaction)}` : 'Across rated facilities'}</div>
+        </div>`;
+
+      const domains = [
+        { key: 'overall',     label: 'Overall Star Rating',       color: '#0f3460' },
+        { key: 'hpia',        label: 'HPIA Score',                color: '#2563b8' },
+        { key: 'cluster',     label: 'Cluster Performance',       color: '#16a34a' },
+        { key: 'mypsq',       label: 'Patient Satisfaction (MyPSQ)', color: '#7c3aed' },
+        { key: 'casemix',     label: 'Casemix Score',             color: '#0369a1' },
+        { key: 'clisqi',      label: 'CliSQI Score',              color: '#0f9580' },
+        { key: 'coordinates', label: 'Map GPS Coordinates',       color: '#d97706' },
+      ];
+
+      compEl.innerHTML = domains.map(d => {
+        const info = comp[d.key] || { count: 0, pct: 0 };
+        return `
+          <div class="comp-item">
+            <div class="comp-head">
+              <span class="comp-label">${d.label}</span>
+              <span class="comp-pct">${info.pct}%</span>
+            </div>
+            <div class="comp-bar" role="progressbar" aria-valuenow="${info.pct}" aria-valuemin="0" aria-valuemax="100">
+              <div class="comp-bar-fill" style="width:${info.pct}%;background:${d.color}"></div>
+            </div>
+            <div class="comp-count">${info.count} of ${comp.total} hospitals populated</div>
+          </div>`;
+      }).join('');
+    }
+
+    async function loadHealth(forceRefresh = false) {
+      reloadBtn.disabled = true;
+      reloadBtn.textContent = forceRefresh ? 'Refreshing…' : 'Loading…';
+
+      try {
+        await DataStore.load(null, { forceRefresh });
+        renderHealthDashboard();
+        if (forceRefresh) {
+          Utils.toast('Live dataset refreshed from Google Sheets!', 'success');
+        }
+      } catch (err) {
+        console.error(err);
+        statusText.textContent = 'Could not connect to Google Sheets or fallback JSON.';
+        kpisEl.innerHTML = '';
+        compEl.innerHTML = `
+          <div class="empty-state" style="grid-column:1/-1">
+            <div class="empty-state-icon">⚠️</div>
+            <h3>Dataset unavailable</h3>
+            <p>Check your Google Sheet ID and sharing permissions in <code>assets/js/config.js</code>.</p>
+          </div>`;
+      } finally {
+        reloadBtn.disabled = false;
+        reloadBtn.textContent = '↻ Reload Live Data';
+      }
+    }
+
+    reloadBtn.addEventListener('click', () => loadHealth(true));
+    downloadBtn.addEventListener('click', () => {
+      Utils.exportToCsv(DataStore.getAll(), 'my-hosp-star-full-dataset.csv');
+    });
+
+    loadHealth(false);
+  })();
+  </script>
 </body>
 </html>
