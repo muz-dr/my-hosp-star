@@ -27,6 +27,12 @@ const APP_CONFIG = (() => {
       mypsq:   0.15,
       casemix: 0.10,
     },
+    SPECIAL_SCORING: cfg.SPECIAL_SCORING_WEIGHTS || {
+      hpia:    0.65,
+      cluster: 0.10,
+      mypsq:   0.15,
+      casemix: 0.10,
+    },
   };
 })();
 
@@ -203,9 +209,55 @@ const Utils = {
     else window.history.pushState({}, '', url);
   },
 
-  /**
-   * Export an array of hospitals to a clean UTF-8 CSV download (Excel friendly).
-   */
+  normalizeInstitutionName(name) {
+    return String(name || '')
+      .toLowerCase()
+      .replace(/&/g, ' dan ')
+      .replace(/[^a-z0-9\s]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  },
+
+  isSpecialInstitution(hospital) {
+    if (!hospital) return false;
+    const targets = window.SITE_CONFIG?.SPECIAL_INSTITUTIONS || [
+      'Institut Kanser Negara',
+      'Hospital Tunku Azizah',
+      'Hospital Wanita dan Kanak-Kanak, Likas',
+      'Hospital Rehabilitasi Cheras',
+      'Pusat Jantung Sarawak',
+      'Institut Perubatan Respiratori',
+      'Pusat Darah Negara',
+    ];
+    const candidates = typeof hospital === 'string'
+      ? [hospital]
+      : [hospital.hospital_name, hospital.official_name];
+
+    const normCandidates = candidates
+      .map(c => this.normalizeInstitutionName(c))
+      .filter(Boolean);
+
+    if (!normCandidates.length) return false;
+
+    return targets.some(target => {
+      const normTarget = this.normalizeInstitutionName(target);
+      return normCandidates.some(c => c === normTarget || c.startsWith(`${normTarget} `));
+    });
+  },
+
+  getScoringWeights(hospital) {
+    const isSpecial = this.isSpecialInstitution(hospital);
+    const weights = isSpecial
+      ? (window.SITE_CONFIG?.SPECIAL_SCORING_WEIGHTS || APP_CONFIG.SPECIAL_SCORING)
+      : (window.SITE_CONFIG?.SCORING_WEIGHTS || APP_CONFIG.SCORING);
+    return {
+      isSpecial,
+      weights,
+      label: isSpecial ? 'Special Institution' : 'Standard',
+      summary: isSpecial ? '65 / 10 / 15 / 10' : '50 / 25 / 15 / 10',
+    };
+  },
+
   exportToCsv(hospitals, filename = 'my-hosp-star-hospitals.csv') {
     if (!Array.isArray(hospitals) || hospitals.length === 0) {
       this.toast('No hospitals to export.', 'warning');
@@ -214,7 +266,7 @@ const Utils = {
 
     const headers = [
       'Hospital ID', 'Hospital Name', 'State', 'District', 'Type',
-      'Specialist', 'Cluster', 'Cluster Role', 'Data Year',
+      'Specialist', 'Cluster', 'Cluster Role', 'Weightage Scheme', 'Data Year',
       'Overall Score', 'Overall Stars', 'HPIA Score', 'CliSQI Score',
       'Cluster Score', 'MyPSQ Score', 'Patient Satisfaction (%)', 'Casemix Score',
     ];
@@ -228,6 +280,7 @@ const Utils = {
     const lines = [headers.join(',')];
     hospitals.forEach(h => {
       const q = h.quality || {};
+      const scheme = this.getScoringWeights(h);
       const row = [
         h.hospital_id,
         h.hospital_name,
@@ -237,6 +290,7 @@ const Utils = {
         h.specialist_status === true ? 'Yes' : h.specialist_status === false ? 'No' : '',
         h.cluster_name || '',
         h.cluster_role || '',
+        `${scheme.label} (${scheme.summary})`,
         h.data_year || '',
         q.overall_score ?? '',
         q.overall_star_rating ?? '',
@@ -434,12 +488,13 @@ const DataStore = {
   getStats() {
     const benchmarks = this.getBenchmarks();
     return {
-      total:           this.hospitals.length,
-      states:          this.getStates().length,
-      clusters:        this.getClusters().length,
-      withRating:      this.hospitals.filter(h => h.quality?.overall_score != null).length,
-      avgOverall:      benchmarks.national.overall,
-      avgSatisfaction: benchmarks.national.mypsq_pct,
+      total:               this.hospitals.length,
+      states:              this.getStates().length,
+      clusters:            this.getClusters().length,
+      withRating:          this.hospitals.filter(h => h.quality?.overall_score != null).length,
+      specialInstitutions: this.hospitals.filter(h => Utils.isSpecialInstitution(h)).length,
+      avgOverall:          benchmarks.national.overall,
+      avgSatisfaction:     benchmarks.national.mypsq_pct,
     };
   },
 
@@ -701,6 +756,7 @@ const HospitalCard = {
 
     const inCompare    = DataStore.inCompare(hospital.hospital_id);
     const compareLabel = inCompare ? '✓ Added' : '+ Compare';
+    const isSpecial    = Utils.isSpecialInstitution(hospital);
 
     return `
       <article class="hospital-card"
@@ -711,6 +767,7 @@ const HospitalCard = {
             <a href="${detailHref}">${nameSafe}</a>
           </h3>
           <div class="hospital-card-badges">
+            ${isSpecial ? `<span class="badge badge-special" title="Special Institution weightage: HPIA 65%, Cluster 10%, MyPSQ 15%, Casemix 10%">Special Institution</span>` : ''}
             ${hospital.hospital_type ? `<span class="badge badge-type">${Utils.escapeHtml(hospital.hospital_type)}</span>` : ''}
             ${hospital.specialist_status ? `<span class="badge badge-specialist">Specialist</span>` : ''}
             ${hospital.cluster_role === 'Lead' ? `<span class="badge badge-lead">Lead Hospital</span>` : ''}
