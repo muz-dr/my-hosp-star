@@ -292,21 +292,6 @@
             <div class="indicator-card-desc">Collaboration, care pathway coordination, and resource sharing within linked hospital clusters.</div>
             <span class="indicator-card-weight" style="background:var(--teal-50);color:var(--teal-700)">25% · 10% Special</span>
           </div>
-          <a href="pages/methodology.html" class="btn btn-outline">Read full methodology →</a>
-        </div>
-        <div class="indicators-grid">
-          <div class="indicator-card" style="border-top-color:var(--blue-600)">
-            <div class="indicator-card-abbr">HPIA</div>
-            <div class="indicator-card-full">Hospital Performance Indicator for Accountability</div>
-            <div class="indicator-card-desc">Clinical Outcome, Quality Care, Responsiveness, and Fair Financing &amp; Governance.</div>
-            <span class="indicator-card-weight">50% weight</span>
-          </div>
-          <div class="indicator-card" style="border-top-color:var(--teal-600)">
-            <div class="indicator-card-abbr" style="color:var(--teal-600)">Cluster</div>
-            <div class="indicator-card-full">Cluster Hospital Performance</div>
-            <div class="indicator-card-desc">Collaboration, care pathway coordination, and resource sharing within linked hospital clusters.</div>
-            <span class="indicator-card-weight" style="background:var(--teal-50);color:var(--teal-700)">25% weight</span>
-          </div>
           <div class="indicator-card" style="border-top-color:#7c3aed">
             <div class="indicator-card-abbr" style="color:#7c3aed">MyPSQ</div>
             <div class="indicator-card-full">Patient Satisfaction Questionnaire (PSQ-18)</div>
@@ -536,7 +521,7 @@
         label = 'Lead & specialist hospitals sorted by overall quality';
       } else if (tabKey === 'special') {
         const specials = all.filter(h => Utils.isSpecialInstitution(h));
-        list  = Utils.sortHospitals(specials, 'rating_desc').slice(0, 7);
+        list  = Utils.sortHospitals(specials, 'rating_desc');
         label = 'Designated KKM Special Institutions (65% HPIA / 10% Cluster / 15% MyPSQ / 10% Casemix)';
       } else {
         list  = Utils.sortHospitals(all, 'rating_desc').slice(0, 6);
