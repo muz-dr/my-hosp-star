@@ -1,14 +1,15 @@
 /**
- * HOSPITAL COMPARE MALAYSIA — Configuration
- * ==========================================
- * Edit GOOGLE_SHEET_ID below with your actual Sheet ID.
- * Everything else works automatically.
+ * MY-HOSP-STAR — Site Configuration
+ * ============================================================
+ * Single source of truth for Google Sheets connection,
+ * scoring weights, map defaults, caching, and column mappings.
  */
 
-const SITE_CONFIG = {
+'use strict';
 
-  // ── YOUR GOOGLE SHEET ID ────────────────────────────────────
-  // From your sheet URL: .../spreadsheets/d/ [THIS PART] /edit
+const SITE_CONFIG = {
+  // ── GOOGLE SHEET CONNECTION ─────────────────────────────────
+  // From your sheet URL: .../spreadsheets/d/[THIS_PART]/edit
   GOOGLE_SHEET_ID: '1SftF7z--q62-Ipfq6k9NIu-2Wed9c6EM92NCHL5fX94',
 
   // Tab names in your Google Sheet
@@ -19,16 +20,20 @@ const SITE_CONFIG = {
     clisqi_indicators: 'clisqi_indicators', // optional — CliSQI sub-indicators
   },
 
-  // Fallback JSON (used only if Google Sheets fails)
+  // Client-side cache duration (5 minutes) so page-to-page navigation is instant
+  CACHE_TTL_MS: 5 * 60 * 1000,
+
+  // Static JSON fallback (used only if Google Sheets is unreachable)
   FALLBACK_JSON:      '../data/hospitals.json',
   FALLBACK_JSON_ROOT: './data/hospitals.json',
 
-  // Site info
-  SITE_NAME:    'Hospital Compare Malaysia',
+  // ── BRANDING & METADATA ─────────────────────────────────────
+  SITE_NAME:    'My-Hosp-Star',
   SITE_TAGLINE: 'KKM Hospital Quality & Patient Experience',
   DATA_SOURCE:  'Kementerian Kesihatan Malaysia (KKM)',
 
-  // KKM HPIA 2025 scoring weights — only change if KKM updates methodology
+  // ── SCORING METHODOLOGY (KKM HPIA 2025) ─────────────────────
+  // Only update these if KKM revises the official weighting
   SCORING_WEIGHTS: {
     hpia:    0.50,
     cluster: 0.25,
@@ -36,22 +41,19 @@ const SITE_CONFIG = {
     casemix: 0.10,
   },
 
-  // Map
+  // ── MAP DEFAULTS (MALAYSIA) ─────────────────────────────────
   MAP_CENTER:         [4.2105, 108.9758],
   MAP_DEFAULT_ZOOM:   6,
   MAP_CLUSTER_RADIUS: 60,
 
-  // Results
+  // ── DIRECTORY & COMPARISON SETTINGS ─────────────────────────
+  DEFAULT_SORT:     'name_az',
   RESULTS_PER_PAGE: 20,
   MAX_COMPARE:      4,
 
-  // ── COLUMN MAP ──────────────────────────────────────────────
-  // Left = your Google Sheet column header (exact spelling)
-  // Right = internal field name (do not change)
-  //
-  // Your current sheet columns are already matched below.
-  // If you add new columns later (phone, website, beds etc.),
-  // just add them here and in your sheet.
+  // ── GOOGLE SHEET COLUMN MAP ─────────────────────────────────
+  // Left  = exact column header in your Google Sheet
+  // Right = internal field name used by My-Hosp-Star
   COLUMN_MAP: {
     // Identity & location
     'hospital_id':            'hospital_id',
@@ -65,7 +67,7 @@ const SITE_CONFIG = {
     'latitude':               'latitude',
     'longitude':              'longitude',
 
-    // Contact — add these columns to your sheet when ready
+    // Contact
     'phone':                  'phone',
     'website':                'website',
 
@@ -79,7 +81,7 @@ const SITE_CONFIG = {
     'cluster_role':           'cluster_role',
     'lead_hospital':          'lead_hospital',
 
-    // Operational — add these columns to your sheet when ready
+    // Operational
     'services':               'services',
     'bed_count':              'bed_count',
     'data_year':              'data_year',
