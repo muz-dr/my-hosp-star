@@ -41,6 +41,23 @@ const SITE_CONFIG = {
     casemix: 0.10,
   },
 
+  SPECIAL_SCORING_WEIGHTS: {
+    hpia:    0.65,
+    cluster: 0.10,
+    mypsq:   0.15,
+    casemix: 0.10,
+  },
+
+  SPECIAL_INSTITUTIONS: [
+    'Institut Kanser Negara',
+    'Hospital Tunku Azizah',
+    'Hospital Wanita dan Kanak-Kanak, Likas',
+    'Hospital Rehabilitasi Cheras',
+    'Pusat Jantung Sarawak',
+    'Institut Perubatan Respiratori',
+    'Pusat Darah Negara',
+  ],
+
   // ── MAP DEFAULTS (MALAYSIA) ─────────────────────────────────
   MAP_CENTER:         [4.2105, 108.9758],
   MAP_DEFAULT_ZOOM:   6,
