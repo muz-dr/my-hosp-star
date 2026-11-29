@@ -4,200 +4,303 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Compare Hospitals — My-Hosp-Star</title>
-  <meta name="description" content="Compare KKM hospitals side-by-side across quality indicators, patient satisfaction and performance scores." />
-
+  <meta name="description" content="Compare up to 4 KKM hospitals side-by-side across quality indicators, patient satisfaction, and visual charts." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="../assets/css/main.css" />
-
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
   <style>
     .compare-hero {
-      background: linear-gradient(135deg, var(--blue-800), var(--blue-700));
-      padding: var(--space-10) 0; color: white;
+      background: radial-gradient(circle at 85% 20%, rgba(20, 184, 160, 0.22), transparent 45%),
+                  linear-gradient(135deg, var(--blue-900) 0%, var(--blue-700) 65%, var(--teal-700) 100%);
+      padding: var(--space-10) 0 var(--space-8);
+      color: white;
+    }
+    .compare-hero-inner {
+      display: flex; justify-content: space-between; align-items: flex-end;
+      gap: var(--space-4); flex-wrap: wrap;
     }
     .compare-hero h1 {
       font-family: var(--font-display); font-weight: 800;
-      font-size: var(--text-3xl); color: white; margin-bottom: var(--space-2);
+      font-size: clamp(var(--text-2xl), 4vw, var(--text-4xl));
+      color: white; letter-spacing: -0.02em; margin-bottom: var(--space-2);
     }
-    .compare-hero p { color: rgba(255,255,255,0.7); font-size: var(--text-base); }
+    .compare-hero p { color: rgba(255,255,255,0.78); font-size: var(--text-base); max-width: 560px; }
+    .compare-hero-actions { display: flex; gap: var(--space-2); flex-wrap: wrap; }
+    .btn-hero-ghost {
+      background: rgba(255,255,255,0.12); color: white;
+      border-color: rgba(255,255,255,0.24);
+    }
+    .btn-hero-ghost:hover { background: rgba(255,255,255,0.22); color: white; }
 
-    /* Hospital selector */
     .selector-grid {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-      gap: var(--space-4); margin: var(--space-8) 0;
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--space-4); margin: var(--space-6) 0;
     }
     .selector-slot {
       background: var(--white); border: 2px dashed var(--grey-300);
       border-radius: var(--radius-xl); padding: var(--space-5);
-      min-height: 120px; display: flex; flex-direction: column;
+      min-height: 146px; display: flex; flex-direction: column;
       align-items: center; justify-content: center; text-align: center;
-      transition: border-color var(--transition-fast);
+      transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
       position: relative;
     }
+    .selector-slot:not(.filled):hover { border-color: var(--blue-400); background: var(--blue-50); }
     .selector-slot.filled {
-      border-style: solid; border-color: var(--color-primary);
+      border-style: solid; border-color: var(--grey-200);
+      border-top-width: 4px;
       align-items: flex-start; text-align: left; justify-content: flex-start;
+      box-shadow: var(--shadow-sm);
     }
     .selector-slot-num {
-      font-size: var(--text-xs); font-weight: 700; text-transform: uppercase;
-      letter-spacing: .06em; color: var(--grey-400); margin-bottom: var(--space-2);
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 0.7rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.06em; color: var(--grey-400); margin-bottom: var(--space-2);
+    }
+    .slot-color-dot {
+      width: 9px; height: 9px; border-radius: 50%; display: inline-block;
     }
     .selector-slot-placeholder { color: var(--grey-400); font-size: var(--text-sm); }
     .selector-slot-add { margin-top: var(--space-3); }
     .selector-hospital-name {
       font-family: var(--font-display); font-weight: 700;
-      font-size: var(--text-base); color: var(--grey-900); margin-bottom: 4px;
+      font-size: var(--text-base); color: var(--grey-900);
+      line-height: 1.3; margin-bottom: 4px; padding-right: 26px;
     }
+    .selector-hospital-name a { color: inherit; text-decoration: none; }
+    .selector-hospital-name a:hover { color: var(--color-primary); }
     .selector-hospital-loc { font-size: var(--text-xs); color: var(--grey-500); margin-bottom: var(--space-3); }
+    .selector-slot-footer {
+      display: flex; align-items: center; justify-content: space-between;
+      width: 100%; margin-top: auto; padding-top: var(--space-2); gap: var(--space-2);
+    }
+    .selector-change-btn {
+      font-size: var(--text-xs); font-weight: 600; color: var(--blue-600);
+      background: none; border: none; padding: 2px 4px;
+    }
+    .selector-change-btn:hover { text-decoration: underline; }
     .selector-remove {
       position: absolute; top: var(--space-3); right: var(--space-3);
       background: var(--grey-100); border: none; border-radius: 50%;
-      width: 26px; height: 26px; cursor: pointer; font-size: 1rem;
+      width: 26px; height: 26px; font-size: 1.05rem;
       display: flex; align-items: center; justify-content: center;
       color: var(--grey-500); transition: all var(--transition-fast);
     }
     .selector-remove:hover { background: var(--color-danger); color: white; }
 
-    /* Search modal */
-    .modal-overlay {
-      display: none; position: fixed; inset: 0;
-      background: rgba(0,0,0,0.5); z-index: 500;
-      align-items: center; justify-content: center; padding: var(--space-4);
+    .compare-toolbar {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: var(--space-3); flex-wrap: wrap;
+      padding: var(--space-3) var(--space-4);
+      background: var(--white); border: 1px solid var(--grey-200);
+      border-radius: var(--radius-xl); margin-bottom: var(--space-5);
+      box-shadow: var(--shadow-sm);
     }
-    .modal-overlay.open { display: flex; }
-    .modal {
-      background: var(--white); border-radius: var(--radius-2xl);
-      width: 100%; max-width: 560px; padding: var(--space-6);
-      max-height: 80vh; display: flex; flex-direction: column;
+    .toolbar-left { display: flex; align-items: center; gap: var(--space-4); flex-wrap: wrap; }
+    .toolbar-right { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+    .diff-toggle {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-size: var(--text-sm); font-weight: 600; color: var(--grey-700);
+      cursor: pointer; user-select: none;
     }
-    .modal-header {
-      display: flex; justify-content: space-between; align-items: center;
-      margin-bottom: var(--space-4);
-    }
-    .modal-title { font-family: var(--font-display); font-weight: 700; font-size: var(--text-lg); }
-    .modal-close { background: none; border: none; cursor: pointer; font-size: 1.5rem; color: var(--grey-400); }
-    .modal-search {
+    .diff-toggle input { accent-color: var(--color-primary); width: 16px; height: 16px; cursor: pointer; }
+    .share-inline {
       display: flex; align-items: center; gap: var(--space-2);
-      border: 1.5px solid var(--grey-300); border-radius: var(--radius-lg);
-      padding: 0 var(--space-4); margin-bottom: var(--space-4);
+      background: var(--grey-50); border: 1px solid var(--grey-200);
+      border-radius: var(--radius-md); padding: 4px 6px 4px 10px;
+      max-width: 340px;
     }
-    .modal-search:focus-within { border-color: var(--color-primary); }
-    .modal-search input {
-      flex: 1; border: none; outline: none; padding: var(--space-3) var(--space-2);
-      font-size: var(--text-base); font-family: var(--font-body);
+    .share-url {
+      font-size: var(--text-xs); color: var(--grey-500); font-family: monospace;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 120px;
     }
-    .modal-results { overflow-y: auto; flex: 1; }
-    .modal-hospital-item {
-      display: flex; align-items: center; gap: var(--space-3);
-      padding: var(--space-3); border-radius: var(--radius-md);
-      cursor: pointer; transition: background var(--transition-fast);
-    }
-    .modal-hospital-item:hover { background: var(--blue-50); }
-    .modal-hospital-item.disabled { opacity: .5; cursor: not-allowed; }
-    .modal-hospital-info { flex: 1; }
-    .modal-hospital-name { font-weight: 600; font-size: var(--text-sm); color: var(--grey-900); }
-    .modal-hospital-sub  { font-size: var(--text-xs); color: var(--grey-500); }
 
-    /* Comparison table */
-    .compare-section { padding: var(--space-8) 0; }
-    .compare-table-wrap { overflow-x: auto; border-radius: var(--radius-xl); border: 1px solid var(--grey-200); }
-    .compare-table { width: 100%; border-collapse: collapse; min-width: 600px; }
+    .visual-compare-card {
+      background: var(--white); border: 1px solid var(--grey-200);
+      border-radius: var(--radius-xl); padding: var(--space-6);
+      margin-bottom: var(--space-6); box-shadow: var(--shadow-sm);
+    }
+    .visual-compare-header {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: var(--space-3); flex-wrap: wrap; margin-bottom: var(--space-4);
+    }
+    .visual-compare-title {
+      font-family: var(--font-display); font-weight: 700;
+      font-size: var(--text-lg); color: var(--grey-900);
+    }
+    .visual-compare-sub { font-size: var(--text-xs); color: var(--grey-500); margin-top: 2px; }
+    .compare-chart-wrap { position: relative; height: 320px; }
 
-    /* Column headers (hospitals) */
+    .compare-section { padding-bottom: var(--space-8); }
+    .compare-table-wrap {
+      overflow-x: auto; border-radius: var(--radius-xl);
+      border: 1px solid var(--grey-200); background: var(--white);
+      box-shadow: var(--shadow-sm);
+    }
+    .compare-table { width: 100%; border-collapse: collapse; min-width: 620px; }
     .compare-table thead th {
       padding: var(--space-4); text-align: left;
       border-bottom: 2px solid var(--grey-200);
       background: var(--grey-50); vertical-align: top;
     }
     .compare-table thead th:first-child {
-      width: 200px; font-size: var(--text-xs); font-weight: 700;
-      text-transform: uppercase; letter-spacing: .06em; color: var(--grey-500);
+      width: 220px; font-size: var(--text-xs); font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.06em; color: var(--grey-500);
+      position: sticky; left: 0; z-index: 2; background: var(--grey-50);
     }
-    .compare-col-header { text-align: center !important; }
+    .compare-col-header { text-align: center !important; min-width: 170px; }
+    .col-color-bar {
+      height: 4px; border-radius: 100px; width: 48px; margin: 0 auto var(--space-2);
+    }
     .col-hospital-name {
       font-family: var(--font-display); font-weight: 700;
-      font-size: var(--text-base); color: var(--grey-900); margin-bottom: 4px;
+      font-size: var(--text-sm); color: var(--grey-900); margin-bottom: 3px;
     }
+    .col-hospital-name a { color: inherit; text-decoration: none; }
+    .col-hospital-name a:hover { color: var(--color-primary); }
     .col-hospital-state { font-size: var(--text-xs); color: var(--grey-500); }
     .col-remove-btn {
-      margin-top: var(--space-2); background: none; border: none;
-      font-size: var(--text-xs); color: var(--grey-400); cursor: pointer;
-      text-decoration: underline;
+      margin-top: 6px; background: none; border: none;
+      font-size: var(--text-xs); color: var(--grey-400); text-decoration: underline;
     }
     .col-remove-btn:hover { color: var(--color-danger); }
 
-    /* Rows */
     .compare-table tbody tr:nth-child(even) td { background: var(--grey-50); }
     .compare-table tbody tr:hover td { background: var(--blue-50); }
     .compare-table td {
-      padding: var(--space-3) var(--space-4);
+      padding: 11px var(--space-4);
       border-bottom: 1px solid var(--grey-100);
-      font-size: var(--text-sm); vertical-align: middle;
+      font-size: var(--text-sm); vertical-align: middle; color: var(--grey-700);
     }
     .compare-table td:first-child {
-      font-weight: 600; color: var(--grey-700); font-size: var(--text-sm);
-      white-space: nowrap;
+      font-weight: 600; color: var(--grey-800);
+      position: sticky; left: 0; z-index: 1; background: inherit;
+      border-right: 1px solid var(--grey-100);
     }
+    .compare-table tbody tr:nth-child(odd) td:first-child { background: var(--white); }
+    .compare-table tbody tr:nth-child(even) td:first-child { background: var(--grey-50); }
+    .compare-table tbody tr:hover td:first-child { background: var(--blue-50); }
     .compare-table td:not(:first-child) { text-align: center; }
 
-    /* Section header rows */
     .compare-section-row td {
       background: var(--blue-50) !important;
       font-family: var(--font-display); font-weight: 700;
       font-size: var(--text-xs); text-transform: uppercase;
-      letter-spacing: .06em; color: var(--blue-700);
-      padding: var(--space-2) var(--space-4);
+      letter-spacing: 0.06em; color: var(--blue-800);
+      padding: 9px var(--space-4);
+      border-right: none !important;
     }
 
-    /* Best value highlight */
     .best-value {
       background: #dcfce7 !important;
-      font-weight: 700; border-radius: var(--radius-md);
-      position: relative;
+      color: #14532d !important;
+      font-weight: 700;
     }
     .best-badge {
-      display: inline-block; font-size: .6rem; background: #16a34a;
-      color: white; border-radius: 100px; padding: 1px 5px;
-      margin-left: 4px; vertical-align: middle; font-weight: 700;
+      display: inline-block; font-size: 0.62rem; background: #16a34a;
+      color: white; border-radius: 100px; padding: 2px 6px;
+      margin-left: 5px; vertical-align: middle; font-weight: 700;
+      letter-spacing: 0.02em;
     }
+    .row-note { font-size: 0.7rem; color: var(--grey-400); font-weight: 400; margin-top: 2px; }
 
-    /* Empty state */
-    .compare-empty {
-      text-align: center; padding: var(--space-16) var(--space-8);
-      color: var(--grey-500);
-    }
-    .compare-empty-icon { font-size: 3rem; margin-bottom: var(--space-4); }
-
-    /* Share bar */
-    .share-bar {
-      display: flex; align-items: center; gap: var(--space-3);
-      padding: var(--space-3) var(--space-5);
+    .presets-box {
       background: var(--white); border: 1px solid var(--grey-200);
-      border-radius: var(--radius-lg); margin-bottom: var(--space-5);
-      flex-wrap: wrap;
+      border-radius: var(--radius-2xl); padding: var(--space-10) var(--space-6);
+      text-align: center; box-shadow: var(--shadow-sm);
     }
-    .share-url {
-      flex: 1; font-size: var(--text-xs); color: var(--grey-500);
-      font-family: monospace; background: var(--grey-50);
-      padding: var(--space-2) var(--space-3); border-radius: var(--radius-md);
-      border: 1px solid var(--grey-200); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    .presets-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: var(--space-4); max-width: 840px; margin: var(--space-6) auto 0;
+      text-align: left;
+    }
+    .preset-card {
+      background: var(--grey-50); border: 1px solid var(--grey-200);
+      border-radius: var(--radius-xl); padding: var(--space-4);
+      display: flex; flex-direction: column; gap: 6px;
+      cursor: pointer; text-align: left;
+      transition: all var(--transition-fast);
+    }
+    .preset-card:hover {
+      background: var(--blue-50); border-color: var(--blue-300);
+      transform: translateY(-2px); box-shadow: var(--shadow-md);
+    }
+    .preset-card-icon { font-size: 1.4rem; }
+    .preset-card-title { font-family: var(--font-display); font-weight: 700; font-size: var(--text-sm); color: var(--grey-900); }
+    .preset-card-desc { font-size: var(--text-xs); color: var(--grey-500); line-height: 1.5; }
+
+    .modal-overlay {
+      display: none; position: fixed; inset: 0;
+      background: rgba(15, 23, 42, 0.55); backdrop-filter: blur(2px);
+      z-index: 500; align-items: center; justify-content: center; padding: var(--space-4);
+    }
+    .modal-overlay.open { display: flex; }
+    .modal {
+      background: var(--white); border-radius: var(--radius-2xl);
+      width: 100%; max-width: 600px; padding: var(--space-6);
+      max-height: 82vh; display: flex; flex-direction: column;
+      box-shadow: var(--shadow-xl);
+    }
+    .modal-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: var(--space-4);
+    }
+    .modal-title { font-family: var(--font-display); font-weight: 700; font-size: var(--text-lg); }
+    .modal-close {
+      background: var(--grey-100); border: none; border-radius: 50%;
+      width: 32px; height: 32px; font-size: 1.25rem; color: var(--grey-500);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .modal-close:hover { background: var(--grey-200); color: var(--grey-900); }
+    .modal-controls { display: flex; gap: var(--space-2); margin-bottom: var(--space-4); flex-wrap: wrap; }
+    .modal-search {
+      flex: 1; min-width: 200px;
+      display: flex; align-items: center; gap: var(--space-2);
+      border: 1.5px solid var(--grey-300); border-radius: var(--radius-lg);
+      padding: 0 var(--space-3);
+    }
+    .modal-search:focus-within { border-color: var(--color-primary); box-shadow: 0 0 0 3px var(--blue-100); }
+    .modal-search input {
+      flex: 1; border: none; outline: none; padding: 10px 4px;
+      font-size: var(--text-sm); font-family: var(--font-body);
+    }
+    .modal-state-select {
+      border: 1.5px solid var(--grey-300); border-radius: var(--radius-lg);
+      padding: 8px 12px; font-size: var(--text-sm); font-family: var(--font-body);
+      color: var(--grey-700); background: var(--white);
+    }
+    .modal-results { overflow-y: auto; flex: 1; border-top: 1px solid var(--grey-100); padding-top: var(--space-2); }
+    .modal-hospital-item {
+      display: flex; align-items: center; gap: var(--space-3);
+      padding: 10px var(--space-3); border-radius: var(--radius-lg);
+      cursor: pointer; transition: background var(--transition-fast);
+      border: 1px solid transparent;
+    }
+    .modal-hospital-item:hover:not(.disabled) { background: var(--blue-50); border-color: var(--blue-100); }
+    .modal-hospital-item.disabled { opacity: 0.5; cursor: not-allowed; }
+    .modal-hospital-info { flex: 1; min-width: 0; }
+    .modal-hospital-name { font-weight: 600; font-size: var(--text-sm); color: var(--grey-900); }
+    .modal-hospital-sub  { font-size: var(--text-xs); color: var(--grey-500); }
+    .modal-added-tag {
+      font-size: 0.7rem; font-weight: 700; color: var(--teal-700);
+      background: var(--teal-50); padding: 2px 8px; border-radius: 100px;
     }
 
-    @media (max-width: 768px) {
-      .selector-grid { grid-template-columns: 1fr 1fr; }
+    @media (max-width: 1024px) {
+      .selector-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
-    @media (max-width: 480px) {
+    @media (max-width: 560px) {
       .selector-grid { grid-template-columns: 1fr; }
+      .compare-chart-wrap { height: 270px; }
     }
   </style>
 </head>
 <body>
 
-  <!-- HEADER -->
   <header class="site-header" role="banner">
     <div class="container header-inner">
-      <a href="../index.html" class="site-logo">
-        <div class="logo-icon">
+      <a href="../index.html" class="site-logo" aria-label="My-Hosp-Star — Home">
+        <div class="logo-icon" aria-hidden="true">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5">
             <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>
             <polyline points="9 22 9 12 15 12 15 22"/>
@@ -208,14 +311,14 @@
           <span class="logo-sub">Kementerian Kesihatan Malaysia</span>
         </div>
       </a>
-      <nav class="site-nav">
+      <nav class="site-nav" aria-label="Main navigation">
         <a href="../index.html" class="nav-link">Home</a>
         <a href="hospitals.html" class="nav-link">Find Hospitals</a>
         <a href="compare.html" class="nav-link active" aria-current="page">Compare</a>
         <a href="methodology.html" class="nav-link">Methodology</a>
         <a href="about-data.html" class="nav-link">About Data</a>
       </nav>
-      <button class="mobile-menu-btn" aria-label="Open navigation">
+      <button class="mobile-menu-btn" aria-label="Open navigation menu" aria-expanded="false">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
         </svg>
@@ -223,355 +326,781 @@
     </div>
   </header>
 
-  <!-- HERO -->
   <section class="compare-hero">
     <div class="container">
-      <h1>Compare Hospitals</h1>
-      <p>Select up to 4 hospitals to compare their quality indicators side by side.</p>
+      <div class="compare-hero-inner">
+        <div>
+          <h1>Compare KKM Hospitals</h1>
+          <p>Select up to 4 hospitals to compare quality scores, patient satisfaction, and clinical metrics side by side.</p>
+        </div>
+        <div class="compare-hero-actions">
+          <button type="button" class="btn btn-hero-ghost" id="print-compare-btn" hidden>Print / PDF</button>
+          <button type="button" class="btn btn-hero-ghost" id="export-compare-btn" hidden>Export CSV</button>
+          <button type="button" class="btn btn-hero-ghost" id="clear-compare-btn" hidden>Clear All</button>
+        </div>
+      </div>
     </div>
   </section>
 
   <main id="main-content">
     <div class="container">
 
-      <!-- Hospital selector slots -->
       <div class="selector-grid" id="selector-grid" aria-label="Selected hospitals for comparison"></div>
 
-      <!-- Share URL -->
-      <div class="share-bar" id="share-bar" hidden>
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--grey-400)" stroke-width="2">
-          <path d="M4 12v8a2 2 0 002 2h12a2 2 0 002-2v-8M16 6l-4-4-4 4M12 2v13"/>
-        </svg>
-        <span style="font-size:var(--text-sm);color:var(--grey-600);white-space:nowrap">Shareable link:</span>
-        <div class="share-url" id="share-url"></div>
-        <button class="btn btn-secondary btn-sm" onclick="copyShareUrl()">Copy</button>
+      <div class="compare-toolbar" id="compare-toolbar" hidden>
+        <div class="toolbar-left">
+          <label class="diff-toggle">
+            <input type="checkbox" id="diff-only-toggle" />
+            <span>Show differences only</span>
+          </label>
+          <span id="diff-summary" style="font-size:var(--text-xs);color:var(--grey-500)"></span>
+        </div>
+        <div class="toolbar-right">
+          <div class="share-inline">
+            <div class="share-url" id="share-url"></div>
+            <button type="button" class="btn btn-secondary btn-sm" id="copy-share-btn">Copy Link</button>
+          </div>
+        </div>
       </div>
 
-      <!-- Comparison table -->
-      <div class="compare-section">
-        <div id="compare-empty" class="compare-empty">
-          <div class="compare-empty-icon">⚖️</div>
-          <h2 style="font-size:var(--text-xl);margin-bottom:var(--space-2)">No hospitals selected</h2>
-          <p style="margin-bottom:var(--space-5)">Add hospitals using the slots above to start comparing.</p>
-          <a href="hospitals.html" class="btn btn-primary">Browse hospitals →</a>
+      <div class="visual-compare-card" id="visual-compare-card" hidden>
+        <div class="visual-compare-header">
+          <div>
+            <div class="visual-compare-title">Visual Domain Comparison</div>
+            <div class="visual-compare-sub">Comparing quality domains on a 0–5 scale</div>
+          </div>
+          <div class="tab-bar" role="tablist" aria-label="Chart type">
+            <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-chart-type="bar">Grouped Bar</button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-chart-type="radar">Radar Profile</button>
+          </div>
         </div>
+        <div class="compare-chart-wrap">
+          <canvas id="compare-chart" aria-label="Hospital comparison chart"></canvas>
+        </div>
+      </div>
+
+      <div class="compare-section">
+        <div id="compare-empty" class="presets-box">
+          <div style="font-size:2.75rem;margin-bottom:var(--space-2)" aria-hidden="true">⚖️</div>
+          <h2 style="font-size:var(--text-xl);margin-bottom:var(--space-2)">Start comparing hospitals</h2>
+          <p style="font-size:var(--text-sm);color:var(--grey-500);max-width:520px;margin:0 auto">
+            Add hospitals using the slots above, browse the directory, or launch one of these quick comparisons:
+          </p>
+          <div class="presets-grid" id="presets-grid"></div>
+          <div style="margin-top:var(--space-6)">
+            <a href="hospitals.html" class="btn btn-outline">Browse full hospital directory →</a>
+          </div>
+        </div>
+
         <div id="compare-table-wrap" class="compare-table-wrap" hidden>
           <table class="compare-table" id="compare-table" aria-label="Hospital comparison table">
             <thead id="compare-thead"></thead>
             <tbody id="compare-tbody"></tbody>
           </table>
         </div>
-      </div>
 
-      <!-- Disclaimer -->
-      <div style="font-size:var(--text-xs);color:var(--grey-400);margin-top:var(--space-6);line-height:1.8;border-top:1px solid var(--grey-200);padding-top:var(--space-4)">
-        ⚠️ Higher scores are not always better in every category. A higher Casemix index indicates greater case complexity, not necessarily better performance.
-        Hospital performance indicators should be interpreted alongside clinical context and not used as the sole basis for hospital selection.
-        Data source: Kementerian Kesihatan Malaysia (KKM).
+        <div style="font-size:var(--text-xs);color:var(--grey-500);margin-top:var(--space-6);line-height:1.8;border-top:1px solid var(--grey-200);padding-top:var(--space-4)">
+          ⚠️ Higher values do not always signify better care across every indicator. For example, a higher Case Mix Index (CMI) indicates greater clinical complexity rather than superior quality.
+          Performance indicators should be interpreted alongside clinical context and referral requirements.
+          Data source: Kementerian Kesihatan Malaysia (KKM).
+        </div>
       </div>
 
     </div>
   </main>
 
-  <!-- Hospital search modal -->
   <div class="modal-overlay" id="search-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
     <div class="modal">
       <div class="modal-header">
-        <span class="modal-title" id="modal-title">Add Hospital</span>
-        <button class="modal-close" onclick="closeModal()" aria-label="Close">×</button>
+        <span class="modal-title" id="modal-title">Select Hospital</span>
+        <button type="button" class="modal-close" id="modal-close-btn" aria-label="Close">×</button>
       </div>
-      <div class="modal-search">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--grey-400)" stroke-width="2" aria-hidden="true">
-          <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
-        </svg>
-        <input type="search" id="modal-search-input" placeholder="Search hospital name, state…"
-               aria-label="Search for a hospital to add" autocomplete="off" />
+      <div class="modal-controls">
+        <div class="modal-search">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--grey-400)" stroke-width="2" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+          </svg>
+          <input type="search" id="modal-search-input" placeholder="Search hospital name, district, or cluster…"
+                 aria-label="Search for a hospital to add" autocomplete="off" />
+        </div>
+        <select class="modal-state-select" id="modal-state-filter" aria-label="Filter hospitals by state">
+          <option value="">All States</option>
+        </select>
       </div>
       <div class="modal-results" id="modal-results" role="listbox" aria-label="Hospital search results"></div>
     </div>
   </div>
 
+  <footer class="site-footer" role="contentinfo">
+    <div class="container">
+      <div class="footer-disclaimer">
+        This website is an information tool and does not provide medical advice.
+        Patient satisfaction reflects reported patient experience and should be considered alongside clinical and operational quality indicators.
+        Data source: Ministry of Health Malaysia (Kementerian Kesihatan Malaysia).
+      </div>
+      <div class="footer-grid">
+        <div>
+          <div class="footer-brand">
+            <div class="footer-logo-text">My-Hosp-Star</div>
+            <div class="footer-tagline">Transparent hospital quality data for the Malaysian public.</div>
+          </div>
+          <p style="font-size:var(--text-xs);color:rgba(255,255,255,0.45);line-height:1.7">
+            Data source: Kementerian Kesihatan Malaysia (KKM).
+          </p>
+        </div>
+        <div>
+          <div class="footer-col-title">Hospitals</div>
+          <div class="footer-links">
+            <a href="hospitals.html">Find Hospitals</a>
+            <a href="compare.html">Compare Hospitals</a>
+          </div>
+        </div>
+        <div>
+          <div class="footer-col-title">Learn</div>
+          <div class="footer-links">
+            <a href="methodology.html">Methodology</a>
+            <a href="about-data.html">About the Data</a>
+          </div>
+        </div>
+        <div>
+          <div class="footer-col-title">Quick States</div>
+          <div class="footer-links">
+            <a href="hospitals.html?state=Selangor">Selangor</a>
+            <a href="hospitals.html?state=Kuala+Lumpur">Kuala Lumpur</a>
+            <a href="hospitals.html?state=Johor">Johor</a>
+            <a href="hospitals.html">All states →</a>
+          </div>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© <span data-current-year></span> My-Hosp-Star</span>
+        <span>Data: Ministry of Health Malaysia · <a href="about-data.html">Data transparency</a></span>
+      </div>
+    </div>
+  </footer>
+
   <script src="../assets/js/sheets.js"></script>
   <script src="../assets/js/config.js"></script>
   <script src="../assets/js/app.js"></script>
   <script>
-  /* ══════════════════════════════════════════
-     COMPARE PAGE
-  ══════════════════════════════════════════ */
-
-  const MAX = SITE_CONFIG.MAX_COMPARE;
-  let selectedIds = [];
-  let targetSlot  = null;
-
-  (async function init() {
-    await DataStore.load();
-
-    // Restore from URL: /compare.html?ids=H001,H002
-    const params = new URLSearchParams(window.location.search);
-    const idsParam = params.get('ids');
-    if (idsParam) {
-      selectedIds = idsParam.split(',').filter(id => DataStore.getById(id));
-    } else {
-      // Restore from session storage (compare tray)
-      selectedIds = [...DataStore.compareList];
-    }
-    // Seed DataStore compare list from URL
-    selectedIds.forEach(id => DataStore.addToCompare(id));
-
-    renderSlots();
-    renderTable();
-
-    // Modal search
-    let debounceTimer;
-    document.getElementById('modal-search-input').addEventListener('input', e => {
-      clearTimeout(debounceTimer);
-      debounceTimer = setTimeout(() => renderModalResults(e.target.value), 200);
-    });
-
-    // Close modal on overlay click
-    document.getElementById('search-modal').addEventListener('click', e => {
-      if (e.target === e.currentTarget) closeModal();
-    });
-    document.addEventListener('keydown', e => {
-      if (e.key === 'Escape') closeModal();
-    });
-  })();
-
-  // ── Render selector slots ──
-  function renderSlots() {
-    const grid = document.getElementById('selector-grid');
-    grid.innerHTML = '';
-
-    for (let i = 0; i < MAX; i++) {
-      const slot = document.createElement('div');
-      slot.className = 'selector-slot' + (selectedIds[i] ? ' filled' : '');
-
-      if (selectedIds[i]) {
-        const h = DataStore.getById(selectedIds[i]);
-        const q = h?.quality || {};
-        slot.innerHTML = `
-          <div class="selector-slot-num">Hospital ${i + 1}</div>
-          <div class="selector-hospital-name">${h ? h.hospital_name : selectedIds[i]}</div>
-          <div class="selector-hospital-loc">${h ? `${h.town || h.district || ''}, ${h.state}` : ''}</div>
-          ${h ? StarRating.render(q.overall_score, q.overall_star_rating, { size: 'sm' }) : ''}
-          <button class="selector-remove" onclick="removeHospital(${i})" aria-label="Remove ${h?.hospital_name || ''}">×</button>`;
-      } else {
-        slot.innerHTML = `
-          <div class="selector-slot-num">Hospital ${i + 1}</div>
-          <div class="selector-slot-placeholder">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--grey-300)" stroke-width="1.5" style="margin:0 auto var(--space-2)">
-              <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>
-            </svg>
-            Select a hospital
-          </div>
-          <button class="btn btn-outline btn-sm selector-slot-add" onclick="openModal(${i})" aria-label="Add hospital ${i + 1}">
-            + Add Hospital
-          </button>`;
-      }
-      grid.appendChild(slot);
-    }
-
-    // Share URL
-    updateShareUrl();
-  }
-
-  function removeHospital(index) {
-    const id = selectedIds[index];
-    selectedIds.splice(index, 1);
-    DataStore.removeFromCompare(id);
-    renderSlots();
-    renderTable();
-  }
-
-  // ── Comparison table ──
-  function renderTable() {
-    const tableWrap = document.getElementById('compare-table-wrap');
-    const empty     = document.getElementById('compare-empty');
-
-    if (selectedIds.length < 1) {
-      tableWrap.hidden = true; empty.hidden = false;
-      return;
-    }
-    tableWrap.hidden = false; empty.hidden = true;
-
-    const hospitals = selectedIds.map(id => DataStore.getById(id)).filter(Boolean);
-    const n = hospitals.length;
-
-    // ── Table header ──
-    document.getElementById('compare-thead').innerHTML = `
-      <tr>
-        <th scope="col">Indicator</th>
-        ${hospitals.map((h, i) => `
-          <th class="compare-col-header" scope="col">
-            <div class="col-hospital-name">${h.hospital_name}</div>
-            <div class="col-hospital-state">${h.state}</div>
-            <button class="col-remove-btn" onclick="removeHospital(${i})">Remove</button>
-          </th>`).join('')}
-      </tr>`;
-
-    // ── Row definitions ──
-    const rows = [
-      { section: 'OVERVIEW' },
-      { label: 'Overall Quality', val: h => h.quality?.overall_score, fmt: starFmt, best: 'max' },
-      { label: 'Overall Rating',  val: h => h.quality?.overall_star_rating, fmt: ratingFmt, best: 'max' },
-      { label: 'Hospital Type',   val: h => h.hospital_type, fmt: txt },
-      { label: 'Specialist',      val: h => h.specialist_status ? 'Yes' : 'No', fmt: txt },
-      { label: 'Cluster',         val: h => h.cluster_name, fmt: txt },
-      { label: 'Cluster Role',    val: h => h.cluster_role, fmt: txt },
-      { label: 'Beds',            val: h => h.bed_count, fmt: v => v ? v.toLocaleString() : '—' },
-
-      { section: 'HPIA (50% weight)' },
-      { label: 'HPIA Score',      val: h => h.quality?.hpia?.score, fmt: scoreFmt, best: 'max', status: h => h.quality?.hpia?.status },
-      { label: 'HPIA Rating',     val: h => h.quality?.hpia?.star_rating, fmt: ratingFmt, best: 'max' },
-      { label: 'HPIA Percentile', val: h => h.quality?.hpia?.percentile, fmt: v => v != null ? v + 'th' : '—', best: 'max' },
-
-      { section: 'CliSQI' },
-      { label: 'CliSQI Score',    val: h => h.quality?.clisqi?.score, fmt: scoreFmt, best: 'max', status: h => h.quality?.clisqi?.status },
-      { label: 'CliSQI Rating',   val: h => h.quality?.clisqi?.star_rating, fmt: ratingFmt, best: 'max' },
-
-      { section: 'CLUSTER PERFORMANCE (25% weight)' },
-      { label: 'Cluster Score',   val: h => h.quality?.cluster?.score, fmt: scoreFmt, best: 'max', status: h => h.quality?.cluster?.status },
-      { label: 'Cluster Rating',  val: h => h.quality?.cluster?.star_rating, fmt: ratingFmt, best: 'max' },
-
-      { section: 'PATIENT SATISFACTION — MyPSQ (15% weight)' },
-      { label: 'PSQ Score',       val: h => h.quality?.mypsq?.score, fmt: scoreFmt, best: 'max', status: h => h.quality?.mypsq?.status },
-      { label: 'Satisfaction %',  val: h => h.quality?.mypsq?.overall_satisfaction_pct, fmt: v => v != null ? Math.round(v) + '%' : '—', best: 'max' },
-      { label: 'Survey Period',   val: h => h.quality?.mypsq?.survey_period, fmt: txt },
-      { label: 'Responses',       val: h => h.quality?.mypsq?.response_count, fmt: v => v ? v.toLocaleString() : '—' },
-
-      { section: 'CASEMIX (10% weight)' },
-      { label: 'Casemix Score',   val: h => h.quality?.casemix?.score, fmt: scoreFmt, best: 'max', status: h => h.quality?.casemix?.status },
-      { label: 'Case Mix Index',  val: h => h.quality?.casemix?.case_mix_index, fmt: v => v != null ? Utils.formatScore(v, 2) : '—',
-        note: 'Higher CMI = more complex cases' },
+  (function initComparePage() {
+    const MAX = SITE_CONFIG.MAX_COMPARE || 4;
+    const PALETTE = [
+      { solid: '#0f3460', fill: 'rgba(15, 52, 96, 0.16)' },
+      { solid: '#0f9580', fill: 'rgba(15, 149, 128, 0.16)' },
+      { solid: '#7c3aed', fill: 'rgba(124, 58, 237, 0.16)' },
+      { solid: '#d97706', fill: 'rgba(217, 119, 6, 0.16)' },
     ];
 
-    // Build tbody
-    let html = '';
-    rows.forEach(row => {
-      if (row.section) {
-        html += `<tr class="compare-section-row">
-          <td colspan="${n + 1}">${row.section}</td>
-        </tr>`;
+    let selectedIds   = [];
+    let targetSlot    = null;
+    let diffOnly      = false;
+    let chartMode     = 'bar';
+    let compareChart  = null;
+    let presetMap     = {};
+
+    const selectorGrid = document.getElementById('selector-grid');
+    const toolbar      = document.getElementById('compare-toolbar');
+    const visualCard   = document.getElementById('visual-compare-card');
+    const tableWrap    = document.getElementById('compare-table-wrap');
+    const emptyBox     = document.getElementById('compare-empty');
+    const modalOverlay = document.getElementById('search-modal');
+    const modalInput   = document.getElementById('modal-search-input');
+    const modalState   = document.getElementById('modal-state-filter');
+    const modalResults = document.getElementById('modal-results');
+
+    function syncDataStoreCompare() {
+      DataStore.clearCompare();
+      selectedIds.forEach(id => DataStore.addToCompare(id));
+    }
+
+    function getSelectedHospitals() {
+      return selectedIds.map(id => DataStore.getById(id)).filter(Boolean);
+    }
+
+    function updateShareUrl() {
+      const shareEl = document.getElementById('share-url');
+      if (selectedIds.length === 0) {
+        window.history.replaceState({}, '', window.location.pathname);
+        return;
+      }
+      const query = `?ids=${selectedIds.map(encodeURIComponent).join(',')}`;
+      const full  = `${window.location.origin}${window.location.pathname}${query}`;
+      shareEl.textContent = full;
+      window.history.replaceState({}, '', query);
+    }
+
+    function copyShareUrl() {
+      const url = document.getElementById('share-url').textContent;
+      if (!url) return;
+      const ta = document.createElement('textarea');
+      ta.value = url;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        Utils.toast('Comparison link copied to clipboard!', 'success');
+      } catch {
+        Utils.toast('Could not copy link automatically.', 'warning');
+      }
+      ta.remove();
+    }
+
+    function renderAll() {
+      const hospitals = getSelectedHospitals();
+      const hasAny    = hospitals.length > 0;
+
+      document.getElementById('print-compare-btn').hidden  = !hasAny;
+      document.getElementById('export-compare-btn').hidden = !hasAny;
+      document.getElementById('clear-compare-btn').hidden  = !hasAny;
+      toolbar.hidden = !hasAny;
+
+      renderSlots();
+      renderChart(hospitals);
+      renderTable(hospitals);
+      updateShareUrl();
+    }
+
+    function renderSlots() {
+      const html = [];
+      for (let i = 0; i < MAX; i++) {
+        const id    = selectedIds[i];
+        const color = PALETTE[i % PALETTE.length].solid;
+
+        if (id) {
+          const h = DataStore.getById(id);
+          const q = h?.quality || {};
+          const href = `hospital.html?id=${encodeURIComponent(id)}`;
+          const loc  = h ? [h.town || h.district, h.state].filter(Boolean).join(', ') : '';
+
+          html.push(`
+            <div class="selector-slot filled" style="border-top-color:${color}">
+              <div class="selector-slot-num">
+                <span class="slot-color-dot" style="background:${color}"></span>
+                Hospital ${i + 1}
+              </div>
+              <div class="selector-hospital-name">
+                <a href="${href}">${Utils.escapeHtml(h ? h.hospital_name : id)}</a>
+              </div>
+              <div class="selector-hospital-loc">${Utils.escapeHtml(loc)}</div>
+              <div class="selector-slot-footer">
+                ${h ? StarRating.render(q.overall_score, q.overall_star_rating, { size: 'sm' }) : ''}
+                <button type="button" class="selector-change-btn" data-open-slot="${i}">Change</button>
+              </div>
+              <button type="button" class="selector-remove" data-remove-slot="${i}" aria-label="Remove ${Utils.escapeHtml(h?.hospital_name || id)}">×</button>
+            </div>`);
+        } else {
+          html.push(`
+            <div class="selector-slot">
+              <div class="selector-slot-num">Hospital ${i + 1}</div>
+              <div class="selector-slot-placeholder">Add a hospital to compare</div>
+              <button type="button" class="btn btn-outline btn-sm selector-slot-add" data-open-slot="${i}">+ Add Hospital</button>
+            </div>`);
+        }
+      }
+      selectorGrid.innerHTML = html.join('');
+    }
+
+    function renderChart(hospitals) {
+      if (hospitals.length < 2 || !window.Chart) {
+        visualCard.hidden = true;
+        if (compareChart) {
+          compareChart.destroy();
+          compareChart = null;
+        }
         return;
       }
 
-      const values = hospitals.map(h => row.val(h));
-      const statuses = hospitals.map(h => row.status ? row.status(h) : null);
-      const numericVals = values.map(v => typeof v === 'number' ? v : null);
-      const bestIdx = findBest(numericVals, row.best);
+      const domains = ['Overall', 'HPIA', 'CliSQI', 'Cluster', 'MyPSQ', 'Casemix'];
+      const datasets = hospitals.map((h, i) => {
+        const q = h.quality || {};
+        const pal = PALETTE[i % PALETTE.length];
+        return {
+          label: h.hospital_name,
+          data: [
+            q.overall_score ?? null,
+            q.hpia?.score ?? null,
+            q.clisqi?.score ?? null,
+            q.cluster?.score ?? null,
+            q.mypsq?.score ?? null,
+            q.casemix?.score ?? null,
+          ],
+          backgroundColor: chartMode === 'radar' ? pal.fill : pal.solid,
+          borderColor: pal.solid,
+          borderWidth: chartMode === 'radar' ? 2.5 : 0,
+          borderRadius: chartMode === 'bar' ? 6 : 0,
+          pointBackgroundColor: pal.solid,
+          pointRadius: chartMode === 'radar' ? 4 : 0,
+          maxBarThickness: 28,
+        };
+      });
 
-      html += `<tr>
-        <td>
-          ${row.label}
-          ${row.note ? `<div style="font-size:.7rem;color:var(--grey-400);font-weight:400">${row.note}</div>` : ''}
-        </td>
-        ${hospitals.map((h, i) => {
-          const v = values[i];
-          const status = statuses[i];
-          const isBest = bestIdx === i;
-          const display = v == null && status && status !== 'available'
-            ? DataStatus.LABELS[status] || 'Not available'
-            : row.fmt(v);
-          return `<td class="${isBest ? 'best-value' : ''}">
-            ${display}
-            ${isBest && numericVals.filter(x => x != null).length > 1 ? '<span class="best-badge">Best</span>' : ''}
-          </td>`;
-        }).join('')}
-      </tr>`;
+      const hasAnyNumeric = datasets.some(d => d.data.some(v => v != null));
+      if (!hasAnyNumeric) {
+        visualCard.hidden = true;
+        return;
+      }
+
+      visualCard.hidden = false;
+      const ctx = document.getElementById('compare-chart');
+      if (!ctx) return;
+      if (compareChart) compareChart.destroy();
+
+      const commonOptions = {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { position: 'bottom', labels: { usePointStyle: true, padding: 16 } },
+          tooltip: {
+            callbacks: {
+              label: (c) => {
+                const v = chartMode === 'radar' ? c.parsed.r : c.parsed.y;
+                return `${c.dataset.label}: ${v != null ? v.toFixed(2) + ' / 5' : 'N/A'}`;
+              },
+            },
+          },
+        },
+      };
+
+      if (chartMode === 'radar') {
+        compareChart = new Chart(ctx, {
+          type: 'radar',
+          data: { labels: domains, datasets },
+          options: {
+            ...commonOptions,
+            scales: {
+              r: {
+                min: 0,
+                max: 5,
+                ticks: { stepSize: 1, backdropColor: 'transparent' },
+                grid: { color: '#e2e8f0' },
+                pointLabels: { font: { weight: '600', size: 12 } },
+              },
+            },
+          },
+        });
+      } else {
+        compareChart = new Chart(ctx, {
+          type: 'bar',
+          data: { labels: domains, datasets },
+          options: {
+            ...commonOptions,
+            interaction: { mode: 'index', intersect: false },
+            scales: {
+              y: { min: 0, max: 5, ticks: { stepSize: 1 }, grid: { color: '#f1f5f9' } },
+              x: { grid: { display: false } },
+            },
+          },
+        });
+      }
+    }
+
+    function findBestIndices(vals, mode) {
+      if (!mode) return new Set();
+      const valid = vals
+        .map((v, idx) => ({ v, idx }))
+        .filter(x => typeof x.v === 'number' && Number.isFinite(x.v));
+      if (valid.length < 2) return new Set();
+
+      const numbers = valid.map(x => x.v);
+      const maxVal = Math.max(...numbers);
+      const minVal = Math.min(...numbers);
+      if (maxVal === minVal) return new Set();
+
+      const target = mode === 'max' ? maxVal : minVal;
+      return new Set(valid.filter(x => x.v === target).map(x => x.idx));
+    }
+
+    function valuesAreIdentical(values) {
+      if (values.length < 2) return false;
+      const norm = values.map(v => (v === undefined || v === null || v === '' ? '__EMPTY__' : String(v)));
+      return norm.every(v => v === norm[0]);
+    }
+
+    function renderTable(hospitals) {
+      if (hospitals.length === 0) {
+        tableWrap.hidden = true;
+        emptyBox.hidden  = false;
+        return;
+      }
+
+      tableWrap.hidden = false;
+      emptyBox.hidden  = true;
+      const n = hospitals.length;
+
+      document.getElementById('compare-thead').innerHTML = `
+        <tr>
+          <th scope="col">Indicator</th>
+          ${hospitals.map((h, i) => {
+            const color = PALETTE[i % PALETTE.length].solid;
+            const href  = `hospital.html?id=${encodeURIComponent(h.hospital_id)}`;
+            return `
+              <th class="compare-col-header" scope="col">
+                <div class="col-color-bar" style="background:${color}"></div>
+                <div class="col-hospital-name"><a href="${href}">${Utils.escapeHtml(h.hospital_name)}</a></div>
+                <div class="col-hospital-state">${Utils.escapeHtml(h.state || '')}</div>
+                <button type="button" class="col-remove-btn" data-remove-slot="${i}">Remove</button>
+              </th>`;
+          }).join('')}
+        </tr>`;
+
+      const txt      = v => (v != null && v !== '' ? Utils.escapeHtml(v) : '—');
+      const scoreFmt = v => (v != null ? `<strong>${Utils.formatScore(v)}</strong><span style="color:var(--grey-400)">/5</span>` : '—');
+      const starFmt  = v => (v != null ? StarRating.render(v, null, { size: 'sm' }) : '—');
+      const rateFmt  = v => (v != null ? StarRating.render(v, v, { size: 'sm', showScore: false }) : '—');
+
+      const sections = [
+        {
+          title: 'Overview & Profile',
+          rows: [
+            { label: 'Overall Quality', val: h => h.quality?.overall_score, fmt: starFmt, best: 'max' },
+            { label: 'Hospital Type',   val: h => h.hospital_type, fmt: txt },
+            { label: 'Specialist',      val: h => h.specialist_status === true ? 'Yes' : (h.specialist_status === false ? 'No' : null), fmt: txt },
+            { label: 'Cluster',         val: h => h.cluster_name, fmt: txt },
+            { label: 'Cluster Role',    val: h => h.cluster_role, fmt: txt },
+            { label: 'Bed Count',       val: h => h.bed_count, fmt: v => v ? v.toLocaleString() : '—' },
+            { label: 'Reporting Year',  val: h => h.data_year, fmt: txt },
+          ],
+        },
+        {
+          title: 'HPIA (50% weight)',
+          rows: [
+            { label: 'HPIA Score',      val: h => h.quality?.hpia?.score, fmt: scoreFmt, best: 'max', status: h => h.quality?.hpia?.status },
+            { label: 'HPIA Stars',      val: h => h.quality?.hpia?.star_rating, fmt: rateFmt, best: 'max' },
+            { label: 'HPIA Percentile', val: h => h.quality?.hpia?.percentile, fmt: v => v != null ? `${v}th` : '—', best: 'max' },
+          ],
+        },
+        {
+          title: 'Cluster Performance (25% weight)',
+          rows: [
+            { label: 'Cluster Score',   val: h => h.quality?.cluster?.score, fmt: scoreFmt, best: 'max', status: h => h.quality?.cluster?.status },
+            { label: 'Cluster Stars',   val: h => h.quality?.cluster?.star_rating, fmt: rateFmt, best: 'max' },
+          ],
+        },
+        {
+          title: 'Patient Satisfaction — MyPSQ (15% weight)',
+          rows: [
+            { label: 'PSQ Score',       val: h => h.quality?.mypsq?.score, fmt: scoreFmt, best: 'max', status: h => h.quality?.mypsq?.status },
+            { label: 'Satisfaction %',  val: h => h.quality?.mypsq?.overall_satisfaction_pct, fmt: v => v != null ? `${Math.round(v)}%` : '—', best: 'max' },
+            { label: 'Survey Period',   val: h => h.quality?.mypsq?.survey_period, fmt: txt },
+            { label: 'Survey Responses',val: h => h.quality?.mypsq?.response_count, fmt: v => v ? v.toLocaleString() : '—' },
+          ],
+        },
+        {
+          title: 'Casemix (10% weight)',
+          rows: [
+            { label: 'Casemix Score',   val: h => h.quality?.casemix?.score, fmt: scoreFmt, best: 'max', status: h => h.quality?.casemix?.status },
+            { label: 'Case Mix Index',  val: h => h.quality?.casemix?.case_mix_index, fmt: v => v != null ? Utils.formatScore(v, 2) : '—', note: 'Higher CMI = higher case complexity' },
+          ],
+        },
+        {
+          title: 'CliSQI (Informational)',
+          rows: [
+            { label: 'CliSQI Score',    val: h => h.quality?.clisqi?.score, fmt: scoreFmt, best: 'max', status: h => h.quality?.clisqi?.status },
+            { label: 'CliSQI Stars',    val: h => h.quality?.clisqi?.star_rating, fmt: rateFmt, best: 'max' },
+          ],
+        },
+      ];
+
+      let html = '';
+      let hiddenRows = 0;
+
+      sections.forEach(sec => {
+        const visibleRows = sec.rows.filter(row => {
+          const vals = hospitals.map(h => row.val(h));
+          if (diffOnly && n >= 2 && valuesAreIdentical(vals)) {
+            hiddenRows++;
+            return false;
+          }
+          return true;
+        });
+
+        if (!visibleRows.length) return;
+
+        html += `<tr class="compare-section-row"><td colspan="${n + 1}">${Utils.escapeHtml(sec.title)}</td></tr>`;
+
+        visibleRows.forEach(row => {
+          const values   = hospitals.map(h => row.val(h));
+          const statuses = hospitals.map(h => (row.status ? row.status(h) : null));
+          const bestSet  = findBestIndices(values, row.best);
+          const badgeTxt = bestSet.size > 1 ? 'Tied' : 'Best';
+
+          html += `<tr>
+            <td>
+              ${Utils.escapeHtml(row.label)}
+              ${row.note ? `<div class="row-note">${Utils.escapeHtml(row.note)}</div>` : ''}
+            </td>
+            ${hospitals.map((h, i) => {
+              const v      = values[i];
+              const status = statuses[i];
+              const isBest = bestSet.has(i);
+              const display =
+                v == null && status && status !== 'available'
+                  ? `<span style="font-size:var(--text-xs);color:var(--grey-400)">${Utils.escapeHtml(DataStatus.LABELS[status] || 'Not available')}</span>`
+                  : row.fmt(v);
+              return `<td class="${isBest ? 'best-value' : ''}">
+                ${display}
+                ${isBest ? `<span class="best-badge">${badgeTxt}</span>` : ''}
+              </td>`;
+            }).join('')}
+          </tr>`;
+        });
+      });
+
+      if (!html) {
+        html = `<tr><td colspan="${n + 1}" style="text-align:center;padding:var(--space-8);color:var(--grey-500)">All indicators are identical across the selected hospitals.</td></tr>`;
+      }
+
+      document.getElementById('compare-tbody').innerHTML = html;
+      document.getElementById('diff-summary').textContent =
+        diffOnly && hiddenRows > 0 ? `(${hiddenRows} identical row${hiddenRows === 1 ? '' : 's'} hidden)` : '';
+    }
+
+    function buildPresets() {
+      const all = DataStore.getAll();
+      const presets = [];
+
+      const topRated = Utils.sortHospitals(all.filter(h => h.quality?.overall_score != null), 'rating_desc').slice(0, 3);
+      if (topRated.length >= 2) {
+        presets.push({
+          id: 'top_rated',
+          icon: '🏆',
+          title: `Top ${topRated.length} Rated Hospitals`,
+          desc: topRated.map(h => h.hospital_name).join(' vs '),
+          ids: topRated.map(h => h.hospital_id),
+        });
+      }
+
+      const topSat = Utils.sortHospitals(all.filter(h => h.quality?.mypsq?.overall_satisfaction_pct != null), 'satisfaction_desc').slice(0, 3);
+      if (topSat.length >= 2) {
+        presets.push({
+          id: 'top_sat',
+          icon: '💬',
+          title: 'Highest Patient Satisfaction',
+          desc: topSat.map(h => h.hospital_name).join(' vs '),
+          ids: topSat.map(h => h.hospital_id),
+        });
+      }
+
+      const clusterGroups = {};
+      all.forEach(h => {
+        if (!h.cluster_name) return;
+        if (!clusterGroups[h.cluster_name]) clusterGroups[h.cluster_name] = [];
+        clusterGroups[h.cluster_name].push(h);
+      });
+      const bestCluster = Object.entries(clusterGroups)
+        .filter(([, list]) => list.length >= 2)
+        .sort((a, b) => b[1].length - a[1].length)[0];
+
+      if (bestCluster) {
+        const sample = bestCluster[1].slice(0, 4);
+        presets.push({
+          id: 'cluster_sample',
+          icon: '🏘️',
+          title: `Cluster: ${bestCluster[0]}`,
+          desc: `Compare ${sample.length} hospitals in the same cluster`,
+          ids: sample.map(h => h.hospital_id),
+        });
+      }
+
+      presetMap = Object.fromEntries(presets.map(p => [p.id, p.ids]));
+
+      document.getElementById('presets-grid').innerHTML = presets.map(p => `
+        <button type="button" class="preset-card" data-preset="${p.id}">
+          <span class="preset-card-icon" aria-hidden="true">${p.icon}</span>
+          <span class="preset-card-title">${Utils.escapeHtml(p.title)}</span>
+          <span class="preset-card-desc">${Utils.escapeHtml(p.desc)}</span>
+        </button>`).join('');
+    }
+
+    function populateModalStates() {
+      const states = DataStore.getStates();
+      modalState.innerHTML =
+        '<option value="">All States</option>' +
+        states.map(s => `<option value="${Utils.escapeHtml(s)}">${Utils.escapeHtml(s)}</option>`).join('');
+    }
+
+    function openModal(slotIndex) {
+      targetSlot = slotIndex;
+      const isReplacing = Boolean(selectedIds[slotIndex]);
+      document.getElementById('modal-title').textContent = isReplacing
+        ? `Replace Hospital ${slotIndex + 1}`
+        : `Add Hospital ${slotIndex + 1}`;
+      modalOverlay.classList.add('open');
+      modalInput.value = '';
+      modalState.value = '';
+      renderModalResults();
+      setTimeout(() => modalInput.focus(), 40);
+    }
+
+    function closeModal() {
+      modalOverlay.classList.remove('open');
+      targetSlot = null;
+    }
+
+    function renderModalResults() {
+      let hospitals = DataStore.getAll();
+      const query = modalInput.value.trim();
+      const state = modalState.value;
+
+      if (state) hospitals = hospitals.filter(h => h.state === state);
+      if (query.length >= 2) hospitals = Utils.searchHospitals(hospitals, query);
+
+      hospitals = Utils.sortHospitals(hospitals, 'rating_desc').slice(0, 50);
+
+      if (!hospitals.length) {
+        modalResults.innerHTML = '<p style="text-align:center;padding:var(--space-8);color:var(--grey-400);font-size:var(--text-sm)">No matching hospitals found.</p>';
+        return;
+      }
+
+      modalResults.innerHTML = hospitals.map(h => {
+        const already = selectedIds.includes(h.hospital_id);
+        const q = h.quality || {};
+        const sub = [h.district || h.town, h.state, h.hospital_type].filter(Boolean).join(' · ');
+        return `
+          <div class="modal-hospital-item ${already ? 'disabled' : ''}"
+               data-pick-id="${Utils.escapeHtml(h.hospital_id)}"
+               role="option" aria-selected="${already}" tabindex="${already ? '-1' : '0'}">
+            <div class="modal-hospital-info">
+              <div class="modal-hospital-name">${Utils.escapeHtml(h.hospital_name)}</div>
+              <div class="modal-hospital-sub">${Utils.escapeHtml(sub)}</div>
+            </div>
+            ${q.overall_score != null ? StarRating.render(q.overall_score, q.overall_star_rating, { size: 'sm', showScore: true }) : ''}
+            ${already ? '<span class="modal-added-tag">Selected</span>' : ''}
+          </div>`;
+      }).join('');
+    }
+
+    function pickHospital(id) {
+      if (targetSlot === null || !id || selectedIds.includes(id)) return;
+      if (targetSlot < selectedIds.length) {
+        selectedIds[targetSlot] = id;
+      } else if (selectedIds.length < MAX) {
+        selectedIds.push(id);
+      }
+      syncDataStoreCompare();
+      closeModal();
+      renderAll();
+    }
+
+    function removeSlot(index) {
+      if (index < 0 || index >= selectedIds.length) return;
+      selectedIds.splice(index, 1);
+      syncDataStoreCompare();
+      renderAll();
+    }
+
+    document.addEventListener('click', (e) => {
+      const openBtn = e.target.closest('[data-open-slot]');
+      if (openBtn) {
+        openModal(Number(openBtn.dataset.openSlot));
+        return;
+      }
+
+      const removeBtn = e.target.closest('[data-remove-slot]');
+      if (removeBtn) {
+        removeSlot(Number(removeBtn.dataset.removeSlot));
+        return;
+      }
+
+      const presetBtn = e.target.closest('[data-preset]');
+      if (presetBtn) {
+        const ids = presetMap[presetBtn.dataset.preset];
+        if (ids?.length) {
+          selectedIds = ids.slice(0, MAX);
+          syncDataStoreCompare();
+          renderAll();
+        }
+        return;
+      }
+
+      const chartBtn = e.target.closest('[data-chart-type]');
+      if (chartBtn) {
+        chartMode = chartBtn.dataset.chartType;
+        document.querySelectorAll('[data-chart-type]').forEach(b => {
+          const active = b === chartBtn;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-selected', String(active));
+        });
+        renderChart(getSelectedHospitals());
+        return;
+      }
+
+      const pickItem = e.target.closest('[data-pick-id]');
+      if (pickItem && !pickItem.classList.contains('disabled')) {
+        pickHospital(pickItem.dataset.pickId);
+      }
     });
 
-    document.getElementById('compare-tbody').innerHTML = html;
-  }
+    modalResults.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        const item = e.target.closest('[data-pick-id]');
+        if (item && !item.classList.contains('disabled')) {
+          pickHospital(item.dataset.pickId);
+        }
+      }
+    });
 
-  // ── Value formatters ──
-  function txt(v)       { return v != null ? v : '—'; }
-  function scoreFmt(v)  { return v != null ? `<strong>${Utils.formatScore(v)}</strong><span style="color:var(--grey-400)">/5</span>` : '—'; }
-  function ratingFmt(v) { return v != null ? StarRating.render(v, v, { size: 'sm', showScore: false }) : '—'; }
-  function starFmt(v)   { return v != null ? StarRating.render(v, null, { size: 'sm' }) : '—'; }
+    document.getElementById('modal-close-btn').addEventListener('click', closeModal);
+    modalOverlay.addEventListener('click', (e) => {
+      if (e.target === modalOverlay) closeModal();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && modalOverlay.classList.contains('open')) closeModal();
+    });
 
-  function findBest(vals, mode) {
-    if (!mode) return -1;
-    const filtered = vals.map((v, i) => ({ v, i })).filter(x => x.v != null);
-    if (filtered.length < 2) return -1;
-    filtered.sort((a, b) => mode === 'max' ? b.v - a.v : a.v - b.v);
-    return filtered[0].i;
-  }
+    modalInput.addEventListener('input', Utils.debounce(renderModalResults, 180));
+    modalState.addEventListener('change', renderModalResults);
 
-  // ── Share URL ──
-  function updateShareUrl() {
-    const shareBar = document.getElementById('share-bar');
-    const shareUrl = document.getElementById('share-url');
-    if (selectedIds.length === 0) { shareBar.hidden = true; return; }
-    shareBar.hidden = false;
-    const url = `${window.location.origin}${window.location.pathname}?ids=${selectedIds.join(',')}`;
-    shareUrl.textContent = url;
-    window.history.replaceState({}, '', `?ids=${selectedIds.join(',')}`);
-  }
+    document.getElementById('diff-only-toggle').addEventListener('change', (e) => {
+      diffOnly = e.target.checked;
+      renderTable(getSelectedHospitals());
+    });
 
-  window.copyShareUrl = function() {
-    const url = document.getElementById('share-url').textContent;
-    navigator.clipboard.writeText(url).then(() => Utils.toast('Link copied to clipboard!'));
-  };
+    document.getElementById('copy-share-btn').addEventListener('click', copyShareUrl);
+    document.getElementById('print-compare-btn').addEventListener('click', () => window.print());
+    document.getElementById('export-compare-btn').addEventListener('click', () => {
+      Utils.exportToCsv(getSelectedHospitals(), 'my-hosp-star-comparison.csv');
+    });
+    document.getElementById('clear-compare-btn').addEventListener('click', () => {
+      selectedIds = [];
+      syncDataStoreCompare();
+      renderAll();
+      Utils.toast('Comparison cleared', 'info');
+    });
 
-  // ── Modal ──
-  window.openModal = function(slotIndex) {
-    targetSlot = slotIndex;
-    document.getElementById('search-modal').classList.add('open');
-    document.getElementById('modal-search-input').value = '';
-    renderModalResults('');
-    setTimeout(() => document.getElementById('modal-search-input').focus(), 50);
-  };
+    async function boot() {
+      try {
+        await DataStore.load();
+      } catch {
+        emptyBox.innerHTML = `
+          <div style="font-size:2.5rem;margin-bottom:var(--space-2)">⚠️</div>
+          <h3>Could not load hospital data</h3>
+          <p style="font-size:var(--text-sm);color:var(--grey-500);margin-bottom:var(--space-4)">Check your Google Sheet ID and sharing settings in <code>assets/js/config.js</code>.</p>
+          <button type="button" class="btn btn-primary" onclick="location.reload()">Retry</button>`;
+        return;
+      }
 
-  window.closeModal = function() {
-    document.getElementById('search-modal').classList.remove('open');
-    targetSlot = null;
-  };
+      populateModalStates();
+      buildPresets();
 
-  function renderModalResults(query) {
-    let hospitals = DataStore.getAll();
-    if (query.length >= 2) hospitals = Utils.searchHospitals(hospitals, query);
-    hospitals = hospitals.slice(0, 40);
+      const params   = new URLSearchParams(window.location.search);
+      const idsParam = params.get('ids');
+      if (idsParam) {
+        const unique = [...new Set(idsParam.split(',').map(s => s.trim()))];
+        selectedIds = unique.filter(id => DataStore.getById(id)).slice(0, MAX);
+        syncDataStoreCompare();
+      } else {
+        selectedIds = DataStore.compareList.filter(id => DataStore.getById(id)).slice(0, MAX);
+      }
 
-    document.getElementById('modal-results').innerHTML = hospitals.length === 0
-      ? '<p style="text-align:center;padding:var(--space-6);color:var(--grey-400)">No hospitals found</p>'
-      : hospitals.map(h => {
-          const alreadySelected = selectedIds.includes(h.hospital_id);
-          const q = h.quality || {};
-          return `
-            <div class="modal-hospital-item ${alreadySelected ? 'disabled' : ''}"
-                 onclick="${alreadySelected ? '' : `selectHospital('${h.hospital_id}')`}"
-                 role="option" aria-selected="${alreadySelected}"
-                 tabindex="0"
-                 onkeydown="if(event.key==='Enter' && !${alreadySelected}) selectHospital('${h.hospital_id}')">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--grey-300)" stroke-width="1.5">
-                <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>
-              </svg>
-              <div class="modal-hospital-info">
-                <div class="modal-hospital-name">${h.hospital_name}</div>
-                <div class="modal-hospital-sub">${h.district || h.town || ''}, ${h.state} · ${h.hospital_type || ''}</div>
-              </div>
-              ${q.overall_score != null ? StarRating.render(q.overall_score, q.overall_star_rating, { size: 'sm', showScore: true }) : ''}
-              ${alreadySelected ? '<span style="font-size:11px;color:var(--grey-400)">Added</span>' : ''}
-            </div>`;
-        }).join('');
-  }
-
-  window.selectHospital = function(id) {
-    if (targetSlot === null) return;
-    // Replace or add
-    if (selectedIds[targetSlot] !== undefined) {
-      DataStore.removeFromCompare(selectedIds[targetSlot]);
+      renderAll();
     }
-    selectedIds[targetSlot] = id;
-    // Pad if needed
-    while (selectedIds.length < targetSlot + 1) selectedIds.push(null);
-    selectedIds = selectedIds.filter(Boolean);
 
-    DataStore.addToCompare(id);
-    closeModal();
-    renderSlots();
-    renderTable();
-  };
+    boot();
+  })();
   </script>
 </body>
 </html>
