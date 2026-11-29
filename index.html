@@ -239,6 +239,7 @@
             <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-preview-tab="top_rated">Top Rated</button>
             <button type="button" class="tab-btn" role="tab" aria-selected="false" data-preview-tab="satisfaction">Highest Satisfaction</button>
             <button type="button" class="tab-btn" role="tab" aria-selected="false" data-preview-tab="lead">Lead Specialist Hospitals</button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-preview-tab="special">Special Institutions</button>
           </div>
           <span id="preview-meta" style="font-size:var(--text-xs);color:var(--grey-500)"></span>
         </div>
@@ -274,7 +275,22 @@
         <div class="section-header-row">
           <div>
             <h2 class="section-title" id="indicators-title">Quality indicators explained</h2>
-            <p class="section-sub">Overall quality follows the KKM HPIA 2025 Weighted Min-Max-Normalization–Scoring methodology.</p>
+            <p class="section-sub">Overall quality follows the KKM HPIA 2025 Weighted Min-Max-Normalization–Scoring methodology (with tailored 65/10/15/10 weighting for designated Special Institutions).</p>
+          </div>
+          <a href="pages/methodology.html" class="btn btn-outline">Read full methodology →</a>
+        </div>
+        <div class="indicators-grid">
+          <div class="indicator-card" style="border-top-color:var(--blue-600)">
+            <div class="indicator-card-abbr">HPIA</div>
+            <div class="indicator-card-full">Hospital Performance Indicator for Accountability</div>
+            <div class="indicator-card-desc">Clinical Outcome, Quality Care, Responsiveness, and Fair Financing &amp; Governance.</div>
+            <span class="indicator-card-weight">50% · 65% Special</span>
+          </div>
+          <div class="indicator-card" style="border-top-color:var(--teal-600)">
+            <div class="indicator-card-abbr" style="color:var(--teal-600)">Cluster</div>
+            <div class="indicator-card-full">Cluster Hospital Performance</div>
+            <div class="indicator-card-desc">Collaboration, care pathway coordination, and resource sharing within linked hospital clusters.</div>
+            <span class="indicator-card-weight" style="background:var(--teal-50);color:var(--teal-700)">25% · 10% Special</span>
           </div>
           <a href="pages/methodology.html" class="btn btn-outline">Read full methodology →</a>
         </div>
@@ -518,6 +534,10 @@
         const leads = all.filter(h => h.cluster_role === 'Lead' || h.specialist_status === true);
         list  = Utils.sortHospitals(leads, 'rating_desc').slice(0, 6);
         label = 'Lead & specialist hospitals sorted by overall quality';
+      } else if (tabKey === 'special') {
+        const specials = all.filter(h => Utils.isSpecialInstitution(h));
+        list  = Utils.sortHospitals(specials, 'rating_desc').slice(0, 7);
+        label = 'Designated KKM Special Institutions (65% HPIA / 10% Cluster / 15% MyPSQ / 10% Casemix)';
       } else {
         list  = Utils.sortHospitals(all, 'rating_desc').slice(0, 6);
         label = 'Highest overall quality scores across KKM hospitals';
