@@ -59,6 +59,11 @@
       border-color: rgba(153, 246, 228, 0.45);
       color: #ccfbf1;
     }
+    .detail-badge-special {
+      background: rgba(139, 92, 246, 0.28);
+      border-color: rgba(221, 214, 254, 0.55);
+      color: #f5f3ff;
+    }
 
     .hero-action-row { display: flex; gap: var(--space-2); flex-wrap: wrap; align-items: center; }
     .btn-hero-compare {
@@ -203,6 +208,15 @@
     .delta-up   { background: #dcfce7; color: #15803d; }
     .delta-down { background: #fef2f2; color: #b91c1c; }
     .delta-flat { background: var(--grey-100); color: var(--grey-600); }
+
+    .special-scheme-callout {
+      display: flex; align-items: flex-start; gap: var(--space-3);
+      background: #f5f3ff; border: 1px solid #ddd6fe;
+      border-radius: var(--radius-lg); padding: var(--space-3) var(--space-4);
+      margin-bottom: var(--space-4); font-size: var(--text-xs);
+      color: #5b21b6; line-height: 1.65;
+    }
+    .special-scheme-callout strong { color: #4c1d95; }
 
     .score-breakdown { margin-top: var(--space-3); }
     .breakdown-row { margin-bottom: var(--space-3); }
@@ -531,10 +545,18 @@
 
               <div class="quality-overview-grid" id="overview-grid"></div>
 
+              <div id="special-scheme-callout" class="special-scheme-callout" hidden>
+                <span style="font-size:1.1rem;line-height:1" aria-hidden="true">🏛️</span>
+                <div>
+                  <strong>Special Institution Weightage Applied:</strong>
+                  This facility follows KKM's Special Institution composite weighting (HPIA <strong>65%</strong>, Cluster <strong>10%</strong>, MyPSQ <strong>15%</strong>, Casemix <strong>10%</strong>). The overall score shown is the official pre-calculated score from KKM.
+                </div>
+              </div>
+
               <div style="background:var(--grey-50);border:1px solid var(--grey-100);border-radius:var(--radius-lg);padding:var(--space-5)">
                 <div style="font-size:var(--text-sm);font-weight:700;color:var(--grey-800);margin-bottom:var(--space-3)">
                   Weighted score composition
-                  <span style="font-size:var(--text-xs);font-weight:500;color:var(--grey-500);margin-left:var(--space-2)">(KKM HPIA 2025)</span>
+                  <span id="score-breakdown-meta" style="font-size:var(--text-xs);font-weight:500;color:var(--grey-500);margin-left:var(--space-2)">(KKM HPIA 2025)</span>
                 </div>
                 <div class="score-breakdown" id="score-breakdown"></div>
               </div>
@@ -559,7 +581,7 @@
                   <div class="detail-section-icon icon-hpia" aria-hidden="true">📊</div>
                   <div>
                     <h2 class="detail-section-title" id="hpia-title">HPIA</h2>
-                    <div class="detail-section-subtitle">Hospital Performance Indicator for Accountability · 50% weight</div>
+                    <div class="detail-section-subtitle" id="hpia-subtitle">Hospital Performance Indicator for Accountability · 50% weight</div>
                   </div>
                 </div>
                 <div class="detail-section-score" id="hpia-score-display"></div>
@@ -601,7 +623,7 @@
                   <div class="detail-section-icon icon-mypsq" aria-hidden="true">💬</div>
                   <div>
                     <h2 class="detail-section-title" id="mypsq-title">Patient Experience</h2>
-                    <div class="detail-section-subtitle">MyPSQ / PSQ-18 Patient Satisfaction · 15% weight</div>
+                    <div class="detail-section-subtitle" id="mypsq-subtitle">MyPSQ / PSQ-18 Patient Satisfaction · 15% weight</div>
                   </div>
                 </div>
                 <div class="detail-section-score" id="mypsq-score-display"></div>
@@ -618,7 +640,7 @@
                   <div class="detail-section-icon icon-casemix" aria-hidden="true">📋</div>
                   <div>
                     <h2 class="detail-section-title" id="casemix-title">Casemix</h2>
-                    <div class="detail-section-subtitle">Case complexity &amp; resource efficiency · 10% weight</div>
+                    <div class="detail-section-subtitle" id="casemix-subtitle">Case complexity &amp; resource efficiency · 10% weight</div>
                   </div>
                 </div>
                 <div class="detail-section-score" id="casemix-score-display"></div>
@@ -812,7 +834,7 @@
       return { diff, cls, text };
     }
 
-    function renderHero(h, benchmarks, ranking) {
+    function renderHero(h, benchmarks, ranking, scheme) {
       document.getElementById('breadcrumb-name').textContent = h.hospital_name;
       const stateLink = document.getElementById('breadcrumb-state');
       stateLink.textContent = h.state || 'All States';
@@ -829,20 +851,21 @@
         [h.town, h.district, h.state].filter(Boolean).join(', ') || 'Malaysia';
 
       const badges = [];
-      if (h.hospital_type)     badges.push({ text: h.hospital_type, context: false });
-      if (h.specialist_status) badges.push({ text: 'Specialist Hospital', context: false });
-      if (h.cluster_role)      badges.push({ text: `${h.cluster_role} Hospital`, context: false });
-      if (h.hospital_category) badges.push({ text: h.hospital_category, context: false });
+      if (scheme.isSpecial)    badges.push({ text: 'Special Institution (65/10/15/10)', cls: 'detail-badge-special' });
+      if (h.hospital_type)     badges.push({ text: h.hospital_type, cls: '' });
+      if (h.specialist_status) badges.push({ text: 'Specialist Hospital', cls: '' });
+      if (h.cluster_role)      badges.push({ text: `${h.cluster_role} Hospital`, cls: '' });
+      if (h.hospital_category) badges.push({ text: h.hospital_category, cls: '' });
 
       if (ranking && ranking.stateTotal >= 2) {
-        badges.push({ text: `#${ranking.stateRank} of ${ranking.stateTotal} in ${h.state}`, context: true });
+        badges.push({ text: `#${ranking.stateRank} of ${ranking.stateTotal} in ${h.state}`, cls: 'detail-badge-context' });
       }
       if (ranking && ranking.natTotal >= 5 && ranking.natTopPct <= 25) {
-        badges.push({ text: `Top ${ranking.natTopPct}% Nationally`, context: true });
+        badges.push({ text: `Top ${ranking.natTopPct}% Nationally`, cls: 'detail-badge-context' });
       }
 
       document.getElementById('detail-badges').innerHTML = badges
-        .map(b => `<span class="detail-badge ${b.context ? 'detail-badge-context' : ''}">${Utils.escapeHtml(b.text)}</span>`)
+        .map(b => `<span class="detail-badge ${b.cls}">${Utils.escapeHtml(b.text)}</span>`)
         .join('');
 
       const compareBtn = document.getElementById('detail-compare-btn');
@@ -886,7 +909,7 @@
       document.getElementById('detail-year').textContent = h.data_year ? `Reporting cycle: ${h.data_year}` : '';
     }
 
-    function renderOverview(h, benchmarks) {
+    function renderOverview(h, benchmarks, scheme) {
       const q = h.quality || {};
       const nat = benchmarks.national;
       const domains = [
@@ -913,7 +936,12 @@
           </a>`;
       }).join('');
 
-      const weights = SITE_CONFIG.SCORING_WEIGHTS;
+      document.getElementById('special-scheme-callout').hidden = !scheme.isSpecial;
+      document.getElementById('score-breakdown-meta').textContent = scheme.isSpecial
+        ? '(KKM HPIA 2025 · Special Institution Weightage)'
+        : '(KKM HPIA 2025 · Standard Weightage)';
+
+      const weights = scheme.weights;
       const breakdown = [
         { label: 'HPIA',    weight: weights.hpia,    score: q.hpia?.score,    color: 'var(--blue-600)' },
         { label: 'Cluster', weight: weights.cluster, score: q.cluster?.score, color: '#16a34a' },
@@ -1077,9 +1105,12 @@
       }
     }
 
-    function renderHPIA(h) {
+    function renderHPIA(h, scheme) {
       const hpia = h.quality?.hpia || {};
       const scoreEl = document.getElementById('hpia-score-display');
+      const hpiaPct = Math.round(scheme.weights.hpia * 100);
+      document.getElementById('hpia-subtitle').textContent =
+        `Hospital Performance Indicator for Accountability · ${hpiaPct}% weight${scheme.isSpecial ? ' (Special Institution)' : ''}`;
 
       if (hpia.status !== 'available' && hpia.score == null) {
         scoreEl.innerHTML = DataStatus.render(hpia.status || 'not_available');
@@ -1134,11 +1165,12 @@
       document.getElementById('clisqi-content').innerHTML = indicatorsHtml;
     }
 
-    function renderCluster(h) {
+    function renderCluster(h, scheme) {
       const cluster = h.quality?.cluster || {};
       const scoreEl = document.getElementById('cluster-score-display');
+      const clusterPct = Math.round(scheme.weights.cluster * 100);
       document.getElementById('cluster-subtitle').textContent =
-        `${h.cluster_name || 'Hospital Cluster'} · 25% weight`;
+        `${h.cluster_name || 'Hospital Cluster'} · ${clusterPct}% weight${scheme.isSpecial ? ' (Special Institution)' : ''}`;
 
       const sameCluster = h.cluster_name
         ? DataStore.getAll().filter(x => x.cluster_name === h.cluster_name)
@@ -1190,9 +1222,11 @@
       document.getElementById('cluster-content').innerHTML = indicatorsHtml + clusterListHtml;
     }
 
-    function renderMyPSQ(h) {
+    function renderMyPSQ(h, scheme) {
       const mypsq = h.quality?.mypsq || {};
       const scoreEl = document.getElementById('mypsq-score-display');
+      document.getElementById('mypsq-subtitle').textContent =
+        `MyPSQ / PSQ-18 Patient Satisfaction · ${Math.round(scheme.weights.mypsq * 100)}% weight`;
 
       if (mypsq.status !== 'available' && mypsq.score == null && mypsq.overall_satisfaction_pct == null) {
         scoreEl.innerHTML = DataStatus.render(mypsq.status || 'not_available');
@@ -1301,9 +1335,11 @@
       }
     }
 
-    function renderCasemix(h) {
+    function renderCasemix(h, scheme) {
       const casemix = h.quality?.casemix || {};
       const scoreEl = document.getElementById('casemix-score-display');
+      document.getElementById('casemix-subtitle').textContent =
+        `Case complexity & resource efficiency · ${Math.round(scheme.weights.casemix * 100)}% weight`;
 
       if (casemix.status !== 'available' && casemix.score == null && casemix.case_mix_index == null) {
         scoreEl.innerHTML = DataStatus.render(casemix.status || 'not_available');
@@ -1368,9 +1404,12 @@
       }).join('');
     }
 
-    function renderSidebar(h) {
+    function renderSidebar(h, scheme) {
       const safeSite = Utils.sanitizeUrl(h.website);
       const safePhone = h.phone ? String(h.phone).replace(/[^0-9+\-\s()]/g, '') : '';
+      const schemeValue = scheme.isSpecial
+        ? `<span class="badge badge-special">Special (${Utils.escapeHtml(scheme.summary)})</span>`
+        : `Standard (${Utils.escapeHtml(scheme.summary)})`;
 
       const rows = [
         { icon: '📍', label: 'Address',  value: h.address ? Utils.escapeHtml(h.address) : '—' },
@@ -1378,6 +1417,7 @@
         { icon: '🌐', label: 'Website',  value: safeSite ? `<a href="${Utils.escapeHtml(safeSite)}" target="_blank" rel="noopener noreferrer">Official website ↗</a>` : '—' },
         { icon: '🏥', label: 'Type',     value: h.hospital_type ? Utils.escapeHtml(h.hospital_type) : '—' },
         { icon: '⚕️', label: 'Category', value: h.hospital_category ? Utils.escapeHtml(h.hospital_category) : '—' },
+        { icon: '⚖️', label: 'Scoring',  value: schemeValue },
         { icon: '🏘️', label: 'Cluster',  value: h.cluster_name ? Utils.escapeHtml(h.cluster_name) : '—' },
         { icon: '🎖️', label: 'Role',     value: h.cluster_role ? Utils.escapeHtml(h.cluster_role) : '—' },
         { icon: '🛏️', label: 'Beds',     value: h.bed_count ? h.bed_count.toLocaleString() : '—' },
@@ -1554,17 +1594,18 @@
       currentHospital = h;
       const benchmarks = DataStore.getBenchmarks();
       const ranking    = getPeerRanking(h);
+      const scheme     = Utils.getScoringWeights(h);
 
-      renderHero(h, benchmarks, ranking);
-      renderOverview(h, benchmarks);
+      renderHero(h, benchmarks, ranking, scheme);
+      renderOverview(h, benchmarks, scheme);
       renderBenchmarks(h, benchmarks, ranking);
-      renderHPIA(h);
+      renderHPIA(h, scheme);
       renderCliSQI(h);
-      renderCluster(h);
-      renderMyPSQ(h);
-      renderCasemix(h);
+      renderCluster(h, scheme);
+      renderMyPSQ(h, scheme);
+      renderCasemix(h, scheme);
       renderNearby(h);
-      renderSidebar(h);
+      renderSidebar(h, scheme);
 
       document.getElementById('page-title').textContent = `${h.hospital_name} — My-Hosp-Star`;
       document.getElementById('page-desc').setAttribute(
