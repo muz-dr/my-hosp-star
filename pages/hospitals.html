@@ -4,55 +4,57 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Find Hospitals — My-Hosp-Star</title>
-  <meta name="description" content="Search and filter KKM government hospitals in Malaysia by state, quality rating, patient satisfaction and more." />
-
+  <meta name="description" content="Search, filter, and map KKM government hospitals in Malaysia by state, quality rating, patient satisfaction, and hospital cluster." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="../assets/css/main.css" />
-
-  <!-- Leaflet Map -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
-
   <style>
-    /* ── Page layout ── */
     .search-page-header {
       background: var(--white);
       border-bottom: 1px solid var(--grey-200);
-      padding: var(--space-5) 0;
+      padding: var(--space-4) 0;
     }
     .search-bar-row {
       display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap;
     }
     .search-input-main {
       flex: 1; min-width: 220px;
-      display: flex; align-items: center;
+      display: flex; align-items: center; gap: var(--space-2);
       border: 1.5px solid var(--grey-300);
       border-radius: var(--radius-lg);
-      padding: 0 var(--space-4);
+      padding: 0 var(--space-3);
       background: var(--white);
-      transition: border-color var(--transition-fast);
+      transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
     }
-    .search-input-main:focus-within { border-color: var(--color-primary); }
+    .search-input-main:focus-within {
+      border-color: var(--color-primary);
+      box-shadow: 0 0 0 3px var(--blue-100);
+    }
     .search-input-main input {
-      flex: 1; border: none; outline: none; padding: var(--space-3) var(--space-2);
+      flex: 1; border: none; outline: none; padding: 10px var(--space-1);
       font-size: var(--text-base); font-family: var(--font-body);
       color: var(--grey-900); background: transparent;
     }
     .search-input-main input::placeholder { color: var(--grey-400); }
+    .kbd-hint {
+      font-size: 0.7rem; font-weight: 700; color: var(--grey-400);
+      background: var(--grey-100); border: 1px solid var(--grey-200);
+      border-radius: 5px; padding: 2px 6px; font-family: monospace;
+      pointer-events: none;
+    }
 
-    /* ── Three-column layout ── */
     .results-layout {
       display: grid;
-      grid-template-columns: var(--sidebar-width) 1fr 420px;
+      grid-template-columns: var(--sidebar-width) minmax(0, 1fr) 410px;
       gap: var(--space-5);
       align-items: start;
       padding: var(--space-6) 0;
     }
 
-    /* ── Filter sidebar ── */
-    .filter-sidebar { position: sticky; top: 80px; }
+    .filter-sidebar { position: sticky; top: 80px; max-height: calc(100vh - 96px); overflow-y: auto; }
     .filter-header {
       display: flex; justify-content: space-between; align-items: center;
       margin-bottom: var(--space-4);
@@ -62,6 +64,7 @@
       font-weight: 700; color: var(--grey-900);
     }
     .filter-section { margin-bottom: var(--space-5); }
+    .filter-section:last-child { margin-bottom: 0; }
     .filter-section-title {
       font-size: var(--text-xs); font-weight: 700; text-transform: uppercase;
       letter-spacing: 0.06em; color: var(--grey-500);
@@ -70,45 +73,46 @@
     }
     .filter-check {
       display: flex; align-items: center; gap: var(--space-2);
-      padding: var(--space-1) 0; cursor: pointer;
+      padding: 4px 0; cursor: pointer;
     }
     .filter-check input[type="checkbox"] {
       accent-color: var(--color-primary); cursor: pointer;
       width: 15px; height: 15px; flex-shrink: 0;
     }
-    .filter-check label {
+    .filter-check span {
       font-size: var(--text-sm); color: var(--grey-700);
-      cursor: pointer; flex: 1; line-height: 1.4;
+      flex: 1; line-height: 1.35;
     }
     .filter-check .count {
-      font-size: var(--text-xs); color: var(--grey-400);
+      flex: 0 0 auto; font-size: var(--text-xs); color: var(--grey-400);
+      font-variant-numeric: tabular-nums;
     }
-    .rating-filter { display: flex; flex-direction: column; gap: var(--space-2); }
+    .rating-filter { display: flex; flex-direction: column; gap: 4px; }
     .rating-option {
       display: flex; align-items: center; gap: var(--space-2);
-      cursor: pointer; padding: var(--space-1) 0;
+      cursor: pointer; padding: 3px 0; font-size: var(--text-sm); color: var(--grey-700);
     }
     .rating-option input { accent-color: var(--color-primary); cursor: pointer; }
-    .rating-option label { display: flex; align-items: center; gap: var(--space-2); cursor: pointer; }
 
-    /* ── Results column ── */
-    .results-col {}
     .sort-results-bar {
       display: flex; align-items: center; gap: var(--space-3);
       margin-bottom: var(--space-4); flex-wrap: wrap;
+      background: var(--white); border: 1px solid var(--grey-200);
+      border-radius: var(--radius-lg); padding: var(--space-3) var(--space-4);
     }
     .results-count-text {
-      font-size: var(--text-sm); color: var(--grey-500); flex: 1;
+      font-size: var(--text-sm); color: var(--grey-500); flex: 1; min-width: 160px;
     }
     .results-count-text strong { color: var(--grey-900); }
-    .sort-label { font-size: var(--text-sm); color: var(--grey-500); white-space: nowrap; }
+    .sort-controls { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+    .sort-label { font-size: var(--text-xs); font-weight: 600; color: var(--grey-500); white-space: nowrap; }
     .sort-sel {
       border: 1px solid var(--grey-300); border-radius: var(--radius-md);
-      padding: var(--space-2) var(--space-3);
+      padding: 6px 10px;
       font-size: var(--text-sm); font-family: var(--font-body);
       color: var(--grey-800); background: var(--white); cursor: pointer;
     }
-    .view-toggle { display: flex; gap: var(--space-1); }
+    .view-toggle { display: flex; gap: 4px; }
     .view-btn {
       width: 32px; height: 32px; border-radius: var(--radius-md);
       border: 1px solid var(--grey-300); background: var(--white);
@@ -120,99 +124,113 @@
 
     .hospital-list { display: flex; flex-direction: column; gap: var(--space-4); }
     .hospital-list.grid-view {
-      display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
     }
-
-    /* Load more */
     .load-more-wrap { text-align: center; margin-top: var(--space-6); }
 
-    /* ── Map column ── */
-    .map-col {}
     .map-sticky { position: sticky; top: 80px; }
     .map-card {
       background: var(--white);
       border: 1px solid var(--grey-200);
       border-radius: var(--radius-xl); overflow: hidden;
+      box-shadow: var(--shadow-sm);
     }
     .map-card-header {
-      display: flex; justify-content: space-between; align-items: center;
+      display: flex; justify-content: space-between; align-items: center; gap: var(--space-2);
       padding: var(--space-3) var(--space-4);
       border-bottom: 1px solid var(--grey-100);
     }
-    .map-card-title { font-size: var(--text-sm); font-weight: 600; color: var(--grey-700); }
-    #hospitals-map { height: 480px; }
+    .map-card-title {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: var(--text-sm); font-weight: 700; color: var(--grey-800);
+    }
+    .map-header-actions { display: flex; align-items: center; gap: var(--space-2); }
+    #hospitals-map { height: 470px; width: 100%; }
+    .map-legend {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: var(--space-2) var(--space-3);
+      padding: 10px var(--space-4);
+      background: var(--grey-50);
+      border-top: 1px solid var(--grey-100);
+      font-size: 0.7rem; color: var(--grey-600);
+    }
+    .map-legend-item { display: inline-flex; align-items: center; gap: 5px; font-weight: 500; }
+    .legend-dot {
+      width: 10px; height: 10px; border-radius: 50%;
+      border: 1.5px solid white; box-shadow: 0 0 0 1px rgba(0,0,0,0.12);
+    }
+
     .map-toggle-btn {
-      display: none; /* shown on mobile */
+      display: none;
       width: 100%; padding: var(--space-3);
       background: var(--white); border: 1px solid var(--grey-200);
       border-radius: var(--radius-lg); font-size: var(--text-sm); font-weight: 600;
-      color: var(--grey-700); cursor: pointer; margin-bottom: var(--space-4);
+      color: var(--grey-700); cursor: pointer; margin-top: var(--space-4);
       align-items: center; justify-content: center; gap: var(--space-2);
     }
 
-    /* Active filter chips */
     .active-filters {
       display: flex; gap: var(--space-2); flex-wrap: wrap;
       margin-bottom: var(--space-4);
     }
+    .active-filters:empty { display: none; }
     .filter-chip {
-      display: inline-flex; align-items: center; gap: var(--space-1);
-      padding: var(--space-1) var(--space-3);
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 11px;
       background: var(--blue-50); color: var(--blue-700);
-      border: 1px solid var(--blue-100);
+      border: 1px solid var(--blue-200);
       border-radius: 100px; font-size: var(--text-xs); font-weight: 600;
     }
     .filter-chip-remove {
       background: none; border: none; cursor: pointer;
-      color: var(--blue-400); padding: 0; line-height: 1;
-      font-size: 1.1em;
+      color: var(--blue-500); padding: 0; line-height: 1;
+      font-size: 1.15em;
     }
     .filter-chip-remove:hover { color: var(--color-danger); }
 
-    /* Leaflet popup override */
     .leaflet-popup-content-wrapper {
       border-radius: var(--radius-lg) !important;
       box-shadow: var(--shadow-xl) !important;
     }
-    .map-popup { min-width: 180px; }
+    .map-popup { min-width: 195px; }
     .map-popup-name {
-      font-family: 'Plus Jakarta Sans', sans-serif;
-      font-weight: 700; font-size: 13px; margin-bottom: 4px;
-      color: var(--grey-900);
+      font-family: var(--font-display);
+      font-weight: 700; font-size: 13px; margin-bottom: 3px;
+      color: var(--grey-900); line-height: 1.3;
     }
     .map-popup-loc { font-size: 12px; color: var(--grey-500); margin-bottom: 6px; }
     .map-popup-rating { margin-bottom: 8px; }
+    .map-popup-actions { display: flex; gap: 6px; margin-top: 8px; }
     .map-popup-link {
-      display: inline-block; padding: 4px 12px;
-      background: var(--color-primary); color: white;
+      display: inline-block; padding: 5px 11px;
+      background: var(--color-primary); color: white !important;
       border-radius: 6px; font-size: 12px; font-weight: 600;
-      text-decoration: none;
+      text-decoration: none !important;
     }
+    .map-popup-link:hover { background: var(--blue-800); }
 
-    /* ── Responsive ── */
-    @media (max-width: 1100px) {
-      .results-layout { grid-template-columns: 240px 1fr; }
+    @media (max-width: 1120px) {
+      .results-layout { grid-template-columns: 248px minmax(0, 1fr); }
       .map-col { display: none; }
       .map-toggle-btn { display: flex; }
-      .map-col.mobile-open { display: block; grid-column: 1 / -1; }
+      .map-col.mobile-open { display: block; grid-column: 1 / -1; order: -1; }
+      .map-sticky { position: static; }
+      #hospitals-map { height: 360px; }
     }
-    @media (max-width: 700px) {
+    @media (max-width: 760px) {
       .results-layout { grid-template-columns: 1fr; }
-      .filter-sidebar {
-        position: static;
-        display: none;
-      }
+      .filter-sidebar { position: static; max-height: none; display: none; }
       .filter-sidebar.mobile-open { display: block; }
+      .kbd-hint { display: none; }
     }
   </style>
 </head>
 <body>
 
-  <!-- ── HEADER ── -->
   <header class="site-header" role="banner">
     <div class="container header-inner">
-      <a href="../index.html" class="site-logo">
-        <div class="logo-icon">
+      <a href="../index.html" class="site-logo" aria-label="My-Hosp-Star — Home">
+        <div class="logo-icon" aria-hidden="true">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5">
             <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>
             <polyline points="9 22 9 12 15 12 15 22"/>
@@ -223,14 +241,14 @@
           <span class="logo-sub">Kementerian Kesihatan Malaysia</span>
         </div>
       </a>
-      <nav class="site-nav">
+      <nav class="site-nav" aria-label="Main navigation">
         <a href="../index.html" class="nav-link">Home</a>
         <a href="hospitals.html" class="nav-link active" aria-current="page">Find Hospitals</a>
         <a href="compare.html" class="nav-link">Compare</a>
         <a href="methodology.html" class="nav-link">Methodology</a>
         <a href="about-data.html" class="nav-link">About Data</a>
       </nav>
-      <button class="mobile-menu-btn" aria-label="Open navigation">
+      <button class="mobile-menu-btn" aria-label="Open navigation menu" aria-expanded="false">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
         </svg>
@@ -238,7 +256,6 @@
     </div>
   </header>
 
-  <!-- ── SEARCH BAR ── -->
   <div class="search-page-header">
     <div class="container">
       <div class="search-bar-row">
@@ -246,19 +263,25 @@
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--grey-400)" stroke-width="2" aria-hidden="true">
             <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
           </svg>
-          <input type="search" id="main-search" placeholder="Hospital name, state, district, postcode…"
+          <input type="search" id="main-search" placeholder="Search hospital name, state, district, postcode, or cluster…"
                  aria-label="Search hospitals" autocomplete="off" />
+          <span class="kbd-hint" aria-hidden="true">/</span>
         </div>
-        <button class="btn btn-primary" id="search-btn">Search</button>
-        <button class="btn btn-secondary" id="location-btn-results" title="Find hospitals near me">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <button type="button" class="btn btn-primary" id="search-btn">Search</button>
+        <button type="button" class="btn btn-secondary" id="location-btn-results" title="Find hospitals near me">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>
           </svg>
           Near Me
         </button>
-        <!-- Mobile filter toggle -->
-        <button class="btn btn-secondary" id="mobile-filter-btn" style="display:none" aria-expanded="false">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <button type="button" class="btn btn-outline" id="export-csv-btn" title="Export filtered results as CSV">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          Export CSV
+        </button>
+        <button type="button" class="btn btn-secondary" id="mobile-filter-btn" style="display:none" aria-expanded="false">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <line x1="4" y1="6" x2="20" y2="6"/><line x1="8" y1="12" x2="20" y2="12"/><line x1="12" y1="18" x2="20" y2="18"/>
           </svg>
           Filters <span id="filter-badge" hidden class="filter-active-count">0</span>
@@ -270,56 +293,53 @@
   <main id="main-content">
     <div class="container">
 
-      <!-- Mobile map toggle -->
-      <button class="map-toggle-btn" id="map-toggle-btn" aria-expanded="false">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <button type="button" class="map-toggle-btn" id="map-toggle-btn" aria-expanded="false">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
           <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/>
         </svg>
-        Show / Hide Map
+        <span id="map-toggle-label">Show Interactive Map</span>
       </button>
 
       <div class="results-layout">
 
-        <!-- ══ FILTER SIDEBAR ══ -->
         <aside class="filter-sidebar" id="filter-sidebar" aria-label="Filter hospitals">
           <div class="filter-panel">
             <div class="filter-header">
               <span class="filter-title">Filters</span>
-              <button class="btn btn-ghost btn-sm" id="clear-filters-btn">Clear all</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="clear-filters-btn">Clear all</button>
             </div>
 
-            <!-- State -->
             <div class="filter-section" id="filter-state">
-              <div class="filter-section-title">State</div>
+              <div class="filter-section-title">State &amp; Territory</div>
               <div id="state-filters" role="group" aria-label="Filter by state"></div>
             </div>
 
-            <!-- Hospital Type -->
             <div class="filter-section" id="filter-type">
               <div class="filter-section-title">Hospital Type</div>
               <div id="type-filters" role="group" aria-label="Filter by hospital type"></div>
             </div>
 
-            <!-- Specialist -->
             <div class="filter-section">
-              <div class="filter-section-title">Specialist Status</div>
-              <div role="group" aria-label="Filter by specialist status">
+              <div class="filter-section-title">Classification</div>
+              <div role="group" aria-label="Filter by classification">
                 <label class="filter-check">
                   <input type="checkbox" id="filter-specialist" />
                   <span>Specialist Hospital</span>
                 </label>
+                <label class="filter-check">
+                  <input type="checkbox" id="filter-lead" />
+                  <span>Lead Cluster Hospital</span>
+                </label>
               </div>
             </div>
 
-            <!-- Cluster -->
             <div class="filter-section" id="filter-cluster">
-              <div class="filter-section-title">Cluster</div>
+              <div class="filter-section-title">Hospital Cluster</div>
               <div id="cluster-filters" role="group" aria-label="Filter by cluster"></div>
             </div>
 
-            <!-- Overall Rating -->
             <div class="filter-section">
-              <div class="filter-section-title">Overall Rating</div>
+              <div class="filter-section-title">Minimum Overall Rating</div>
               <div class="rating-filter" role="group" aria-label="Filter by minimum rating">
                 <label class="rating-option">
                   <input type="radio" name="rating-filter" value="" checked />
@@ -340,7 +360,6 @@
               </div>
             </div>
 
-            <!-- Data Year -->
             <div class="filter-section">
               <div class="filter-section-title">Data Availability</div>
               <label class="filter-check">
@@ -356,80 +375,81 @@
                 <span>Has HPIA score</span>
               </label>
             </div>
-
           </div>
         </aside>
 
-        <!-- ══ RESULTS ══ -->
         <section class="results-col" aria-label="Hospital results">
-
-          <!-- Active filter chips -->
           <div class="active-filters" id="active-filters" role="list" aria-label="Active filters"></div>
 
-          <!-- Sort bar -->
           <div class="sort-results-bar">
             <span class="results-count-text" id="results-count" aria-live="polite" aria-atomic="true">
               Loading hospitals…
             </span>
-            <label class="sort-label" for="sort-select">Sort by:</label>
-            <select class="sort-sel" id="sort-select" aria-label="Sort results">
-              <option value="name_az">Name A–Z</option>
-              <option value="rating_desc">Highest overall rating</option>
-              <option value="satisfaction_desc">Highest patient satisfaction</option>
-              <option value="hpia_desc">Highest HPIA</option>
-              <option value="clisqi_desc">Highest CliSQI</option>
-              <option value="cluster_desc">Highest Cluster score</option>
-              <option value="casemix_desc">Highest Casemix</option>
-              <option value="closest" id="sort-closest" disabled>Closest (enable location)</option>
-            </select>
-            <div class="view-toggle" aria-label="Switch view">
-              <button class="view-btn active" id="list-view-btn" title="List view" aria-pressed="true">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/>
-                  <line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/>
-                </svg>
-              </button>
-              <button class="view-btn" id="grid-view-btn" title="Grid view" aria-pressed="false">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/>
-                  <rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/>
-                </svg>
-              </button>
+            <div class="sort-controls">
+              <label class="sort-label" for="sort-select">Sort by:</label>
+              <select class="sort-sel" id="sort-select" aria-label="Sort results">
+                <option value="name_az">Name A–Z</option>
+                <option value="rating_desc">Highest overall rating</option>
+                <option value="satisfaction_desc">Highest patient satisfaction</option>
+                <option value="hpia_desc">Highest HPIA</option>
+                <option value="clisqi_desc">Highest CliSQI</option>
+                <option value="cluster_desc">Highest Cluster score</option>
+                <option value="casemix_desc">Highest Casemix</option>
+                <option value="closest" id="sort-closest" disabled>Closest (enable Near Me)</option>
+              </select>
+              <div class="view-toggle" aria-label="Switch layout view">
+                <button type="button" class="view-btn active" id="list-view-btn" title="List view" aria-pressed="true">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/>
+                    <line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/>
+                  </svg>
+                </button>
+                <button type="button" class="view-btn" id="grid-view-btn" title="Grid view" aria-pressed="false">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/>
+                    <rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/>
+                  </svg>
+                </button>
+              </div>
             </div>
           </div>
 
-          <!-- Hospital cards -->
           <div class="hospital-list" id="hospital-list" role="list" aria-label="Hospital results" aria-live="polite"></div>
 
-          <!-- Load more -->
           <div class="load-more-wrap" id="load-more-wrap" hidden>
-            <button class="btn btn-secondary btn-lg" id="load-more-btn">Load more hospitals</button>
+            <button type="button" class="btn btn-secondary btn-lg" id="load-more-btn">Load more hospitals</button>
           </div>
 
-          <!-- Empty state -->
           <div class="empty-state" id="empty-state" hidden>
             <div class="empty-state-icon">🏥</div>
-            <h3>No hospitals found</h3>
-            <p>Try adjusting your search or filters.</p>
-            <button class="btn btn-primary" id="empty-clear-btn">Clear all filters</button>
+            <h3>No hospitals match your criteria</h3>
+            <p>Try broadening your search terms or clearing one or more active filters.</p>
+            <button type="button" class="btn btn-primary" id="empty-clear-btn">Clear all filters</button>
           </div>
-
         </section>
 
-        <!-- ══ MAP ══ -->
         <aside class="map-col" id="map-col" aria-label="Hospital map">
           <div class="map-sticky">
             <div class="map-card">
               <div class="map-card-header">
                 <span class="map-card-title">
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:inline;vertical-align:middle;margin-right:4px">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                     <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/>
                   </svg>
                   Hospital Map
                 </span>
-                <span id="map-count" style="font-size:var(--text-xs);color:var(--grey-400)"></span>
+                <div class="map-header-actions">
+                  <span id="map-count" style="font-size:var(--text-xs);color:var(--grey-500)"></span>
+                  <button type="button" class="btn btn-ghost btn-sm" id="reset-map-btn" title="Fit map to current results">Reset view</button>
+                </div>
               </div>
-              <div id="hospitals-map" aria-label="Map showing hospital locations"></div>
+              <div id="hospitals-map" aria-label="Interactive map of KKM hospitals"></div>
+              <div class="map-legend" aria-label="Map marker rating tiers">
+                <span class="map-legend-item"><span class="legend-dot" style="background:#16a34a"></span>4.5+</span>
+                <span class="map-legend-item"><span class="legend-dot" style="background:#2563b8"></span>3.5–4.4</span>
+                <span class="map-legend-item"><span class="legend-dot" style="background:#d97706"></span>&lt; 3.5</span>
+                <span class="map-legend-item"><span class="legend-dot" style="background:#64748b"></span>Unrated</span>
+              </div>
             </div>
           </div>
         </aside>
@@ -438,512 +458,774 @@
     </div>
   </main>
 
-  <!-- Compare Tray -->
   <div class="compare-tray" id="compare-tray" role="region" aria-label="Hospital comparison tray" aria-live="polite"></div>
 
-  <!-- Footer (compact) -->
-  <footer class="site-footer" style="margin-top:var(--space-12)">
+  <footer class="site-footer" role="contentinfo">
     <div class="container">
-      <div class="footer-bottom" style="border-top:none;padding-top:0">
-        <span>© <script>document.write(new Date().getFullYear())</script> My-Hosp-Star</span>
-        <span>Data: Ministry of Health Malaysia (KKM)</span>
-        <a href="about-data.html" style="color:rgba(255,255,255,0.5)">About the data</a>
+      <div class="footer-disclaimer">
+        This website is an information tool and does not provide medical advice.
+        Patient satisfaction reflects reported patient experience and should be considered alongside clinical and operational quality indicators.
+        Data source: Ministry of Health Malaysia (Kementerian Kesihatan Malaysia).
+      </div>
+      <div class="footer-grid">
+        <div>
+          <div class="footer-brand">
+            <div class="footer-logo-text">My-Hosp-Star</div>
+            <div class="footer-tagline">Transparent hospital quality data for the Malaysian public.</div>
+          </div>
+          <p style="font-size:var(--text-xs);color:rgba(255,255,255,0.45);line-height:1.7">
+            Data source: Kementerian Kesihatan Malaysia (KKM).
+          </p>
+        </div>
+        <div>
+          <div class="footer-col-title">Hospitals</div>
+          <div class="footer-links">
+            <a href="hospitals.html">Find Hospitals</a>
+            <a href="compare.html">Compare Hospitals</a>
+          </div>
+        </div>
+        <div>
+          <div class="footer-col-title">Learn</div>
+          <div class="footer-links">
+            <a href="methodology.html">Methodology</a>
+            <a href="about-data.html">About the Data</a>
+          </div>
+        </div>
+        <div>
+          <div class="footer-col-title">Quick States</div>
+          <div class="footer-links">
+            <a href="hospitals.html?state=Selangor">Selangor</a>
+            <a href="hospitals.html?state=Kuala+Lumpur">Kuala Lumpur</a>
+            <a href="hospitals.html?state=Johor">Johor</a>
+            <a href="hospitals.html">All states →</a>
+          </div>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© <span data-current-year></span> My-Hosp-Star</span>
+        <span>Data: Ministry of Health Malaysia · <a href="about-data.html">Data transparency</a></span>
       </div>
     </div>
   </footer>
 
-  <!-- Scripts -->
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
   <script src="../assets/js/sheets.js"></script>
   <script src="../assets/js/config.js"></script>
   <script src="../assets/js/app.js"></script>
   <script>
-  /* ══════════════════════════════════════════
-     HOSPITALS PAGE CONTROLLER
-  ══════════════════════════════════════════ */
+  (function initDirectoryPage() {
+    const PAGE_SIZE = SITE_CONFIG.RESULTS_PER_PAGE || 20;
 
-  // ── State ──
-  let allHospitals = [];
-  let filteredHospitals = [];
-  let displayedCount = 0;
-  const PAGE_SIZE = 20;
-  let map = null;
-  let markerGroup = null;
-  let markers = {};     // hospital_id → marker
-  let activeFilters = {
-    states: [], types: [], clusters: [],
-    specialist: null, minRating: null,
-    hasRating: false, hasMypsq: false, hasHpia: false,
-    query: ''
-  };
+    let allHospitals      = [];
+    let filteredHospitals = [];
+    let displayedCount    = 0;
+    let currentView       = 'list';
+    let map               = null;
+    let markerGroup       = null;
+    let userMarker        = null;
+    let markers           = {};
+    let chipClearFns      = [];
 
-  // ── Init ──
-  (async function init() {
-    // Mobile UI
-    setupMobileControls();
+    const filterStore = {};
 
-    // Load data
-    try {
-      await DataStore.load();
-    } catch {
-      document.getElementById('hospital-list').innerHTML = `
-        <div class="empty-state">
-          <div class="empty-state-icon">⚠️</div>
-          <h3>Could not load hospital data</h3>
-          <p>Make sure <code>data/hospitals.json</code> is in your repository.</p>
-        </div>`;
-      return;
+    let activeFilters = {
+      states: [],
+      types: [],
+      clusters: [],
+      specialist: false,
+      leadOnly: false,
+      minRating: null,
+      hasRating: false,
+      hasMypsq: false,
+      hasHpia: false,
+      query: '',
+    };
+
+    const searchInput = document.getElementById('main-search');
+    const sortSelect  = document.getElementById('sort-select');
+    const listEl      = document.getElementById('hospital-list');
+    const emptyEl     = document.getElementById('empty-state');
+    const loadMoreBox = document.getElementById('load-more-wrap');
+    const countEl     = document.getElementById('results-count');
+
+    function getPinColor(score) {
+      if (score == null) return '#64748b';
+      if (score >= 4.5)  return '#16a34a';
+      if (score >= 3.5)  return '#2563b8';
+      return '#d97706';
     }
 
-    allHospitals = DataStore.getAll();
-
-    // Read URL params (shareable links)
-    const params = Utils.getUrlParams();
-    if (params.q)      { document.getElementById('main-search').value = params.q; activeFilters.query = params.q; }
-    if (params.state)  activeFilters.states = [params.state];
-    if (params.sort)   document.getElementById('sort-select').value = params.sort;
-
-    // Handle location-based search from homepage
-    if (params.lat && params.lng) {
-      const lat = parseFloat(params.lat), lng = parseFloat(params.lng);
-      GeoHelper.userLat = lat; GeoHelper.userLng = lng;
-      allHospitals = Utils.addDistances(allHospitals, lat, lng);
-      document.getElementById('sort-closest').disabled = false;
-      if (params.sort === 'closest') document.getElementById('sort-select').value = 'closest';
-    }
-
-    // Build dynamic filters
-    buildFilters();
-
-    // Restore state filter from URL
-    if (params.state) {
-      const cb = document.querySelector(`#state-filters input[value="${params.state}"]`);
-      if (cb) cb.checked = true;
-    }
-
-    // Init map
-    initMap();
-
-    // First render
-    applyAndRender();
-
-    // Bind events
-    document.getElementById('main-search').addEventListener('input', debounce(() => {
-      activeFilters.query = document.getElementById('main-search').value.trim();
-      applyAndRender(true);
-      updateUrl();
-    }, 300));
-    document.getElementById('search-btn').addEventListener('click', () => {
-      activeFilters.query = document.getElementById('main-search').value.trim();
-      applyAndRender(true);
-      updateUrl();
-    });
-    document.getElementById('sort-select').addEventListener('change', () => {
-      applyAndRender(false);
-      updateUrl();
-    });
-    document.getElementById('clear-filters-btn').addEventListener('click', clearAllFilters);
-    document.getElementById('empty-clear-btn').addEventListener('click', clearAllFilters);
-    document.getElementById('load-more-btn').addEventListener('click', loadMore);
-    document.getElementById('location-btn-results').addEventListener('click', useLocation);
-
-    // View toggle
-    document.getElementById('list-view-btn').addEventListener('click', () => setView('list'));
-    document.getElementById('grid-view-btn').addEventListener('click', () => setView('grid'));
-
-  })();
-
-  // ── Build dynamic filter lists from data ──
-  function buildFilters() {
-    const states   = DataStore.getStates();
-    const types    = DataStore.getTypes();
-    const clusters = DataStore.getClusters();
-
-    const stateCount = {};
-    const typeCount  = {};
-    const clusterCount = {};
-    allHospitals.forEach(h => {
-      stateCount[h.state]       = (stateCount[h.state] || 0) + 1;
-      typeCount[h.hospital_type] = (typeCount[h.hospital_type] || 0) + 1;
-      if (h.cluster_name) clusterCount[h.cluster_name] = (clusterCount[h.cluster_name] || 0) + 1;
-    });
-
-    renderCheckboxGroup('state-filters',   states,   stateCount,   'filter-state',   updateStateFilter);
-    renderCheckboxGroup('type-filters',    types,    typeCount,    'filter-type',    updateTypeFilter);
-    renderCheckboxGroup('cluster-filters', clusters, clusterCount, 'filter-cluster', updateClusterFilter);
-
-    document.getElementById('filter-specialist').addEventListener('change', e => {
-      activeFilters.specialist = e.target.checked ? true : null;
-      applyAndRender(true);
-    });
-
-    ['filter-has-rating','filter-has-mypsq','filter-has-hpia'].forEach(id => {
-      document.getElementById(id).addEventListener('change', () => {
-        activeFilters.hasRating = document.getElementById('filter-has-rating').checked;
-        activeFilters.hasMypsq  = document.getElementById('filter-has-mypsq').checked;
-        activeFilters.hasHpia   = document.getElementById('filter-has-hpia').checked;
-        applyAndRender(true);
+    function createPinIcon(score) {
+      const color = getPinColor(score);
+      return L.divIcon({
+        html: `<div style="width:26px;height:26px;border-radius:50% 50% 50% 0;background:${color};transform:rotate(-45deg);border:2px solid white;box-shadow:0 2px 6px rgba(0,0,0,0.32);"></div>`,
+        iconSize: [26, 26],
+        iconAnchor: [13, 26],
+        popupAnchor: [0, -28],
+        className: '',
       });
-    });
+    }
 
-    document.querySelectorAll('input[name="rating-filter"]').forEach(r => {
-      r.addEventListener('change', e => {
-        activeFilters.minRating = e.target.value ? parseFloat(e.target.value) : null;
-        applyAndRender(true);
+    function initMap() {
+      map = L.map('hospitals-map', {
+        center: SITE_CONFIG.MAP_CENTER,
+        zoom: SITE_CONFIG.MAP_DEFAULT_ZOOM,
+        zoomControl: true,
       });
-    });
-  }
 
-  // ── Store filter data (avoids JSON-in-onclick breakage with special chars) ──
-  const _filterStore = {};
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© <a href="https://openstreetmap.org">OpenStreetMap</a> contributors',
+        maxZoom: 18,
+      }).addTo(map);
 
-  function renderCheckboxGroup(containerId, items, counts, sectionId, handler) {
-    const el = document.getElementById(containerId);
-    if (!el) return;
-
-    // Save data so expandFilter can read it without passing through HTML
-    _filterStore[containerId] = { items, counts, handler };
-
-    const show = 8;
-    const visible = items.slice(0, show);
-    const html = visible.map(item => `
-      <label class="filter-check">
-        <input type="checkbox" value="${item}" />
-        <span>${item}</span>
-        <span class="count">${counts[item] || 0}</span>
-      </label>`).join('');
-
-    const moreHtml = items.length > show
-      ? `<button class="btn btn-ghost btn-sm" style="margin-top:6px"
-               onclick="expandFilter('${containerId}')">
-           + ${items.length - show} more
-         </button>` : '';
-
-    el.innerHTML = html + moreHtml;
-    el.querySelectorAll('input[type="checkbox"]').forEach(cb => {
-      cb.addEventListener('change', handler);
-    });
-  }
-
-  window.expandFilter = function(containerId) {
-    const store = _filterStore[containerId];
-    if (!store) return;
-    const { items, counts, handler } = store;
-    const el = document.getElementById(containerId);
-    if (!el) return;
-
-    el.innerHTML = items.map(item => {
-      const isChecked =
-        activeFilters.states.includes(item) ||
-        activeFilters.types.includes(item)  ||
-        activeFilters.clusters.includes(item);
-      return `
-        <label class="filter-check">
-          <input type="checkbox" value="${item}" ${isChecked ? 'checked' : ''} />
-          <span>${item}</span>
-          <span class="count">${counts[item] || 0}</span>
-        </label>`;
-    }).join('');
-
-    el.querySelectorAll('input[type="checkbox"]').forEach(cb => {
-      cb.addEventListener('change', handler);
-    });
-  };
-
-  function updateStateFilter() {
-    activeFilters.states = [...document.querySelectorAll('#state-filters input:checked')].map(i => i.value);
-    applyAndRender(true); updateUrl();
-  }
-  function updateTypeFilter() {
-    activeFilters.types = [...document.querySelectorAll('#type-filters input:checked')].map(i => i.value);
-    applyAndRender(true);
-  }
-  function updateClusterFilter() {
-    activeFilters.clusters = [...document.querySelectorAll('#cluster-filters input:checked')].map(i => i.value);
-    applyAndRender(true);
-  }
-
-  // ── Apply filters + sort + render ──
-  function applyAndRender(resetPage = true) {
-    if (resetPage) displayedCount = 0;
-
-    let hospitals = [...allHospitals];
-
-    // Text search
-    if (activeFilters.query) {
-      hospitals = Utils.searchHospitals(hospitals, activeFilters.query);
+      markerGroup = L.markerClusterGroup({
+        maxClusterRadius: SITE_CONFIG.MAP_CLUSTER_RADIUS || 60,
+        spiderfyOnMaxZoom: true,
+        showCoverageOnHover: false,
+      });
+      map.addLayer(markerGroup);
     }
 
-    // Filters
-    if (activeFilters.states.length)   hospitals = hospitals.filter(h => activeFilters.states.includes(h.state));
-    if (activeFilters.types.length)    hospitals = hospitals.filter(h => activeFilters.types.includes(h.hospital_type));
-    if (activeFilters.clusters.length) hospitals = hospitals.filter(h => activeFilters.clusters.includes(h.cluster_name));
-    if (activeFilters.specialist)      hospitals = hospitals.filter(h => h.specialist_status === true);
-    if (activeFilters.minRating)       hospitals = hospitals.filter(h => (h.quality?.overall_score ?? 0) >= activeFilters.minRating);
-    if (activeFilters.hasRating)       hospitals = hospitals.filter(h => h.quality?.overall_score != null);
-    if (activeFilters.hasMypsq)        hospitals = hospitals.filter(h => h.quality?.mypsq?.status === 'available');
-    if (activeFilters.hasHpia)         hospitals = hospitals.filter(h => h.quality?.hpia?.status === 'available');
-
-    // Sort
-    const sortKey = document.getElementById('sort-select').value;
-    hospitals = Utils.sortHospitals(hospitals, sortKey, GeoHelper.userLat, GeoHelper.userLng);
-
-    filteredHospitals = hospitals;
-    renderResults(resetPage);
-    updateActiveFilterChips();
-    updateMap();
-  }
-
-  // ── Render cards ──
-  function renderResults(resetPage) {
-    const list = document.getElementById('hospital-list');
-    const emptyState = document.getElementById('empty-state');
-    const loadMoreWrap = document.getElementById('load-more-wrap');
-    const countEl = document.getElementById('results-count');
-
-    if (filteredHospitals.length === 0) {
-      list.innerHTML = '';
-      emptyState.hidden = false;
-      loadMoreWrap.hidden = true;
-      countEl.innerHTML = 'No hospitals found';
-      return;
+    function fitMapToResults() {
+      if (!map || !markerGroup) return;
+      const layerCount = markerGroup.getLayers().length;
+      if (layerCount > 0) {
+        try {
+          map.fitBounds(markerGroup.getBounds(), { padding: [24, 24], maxZoom: 12 });
+        } catch {
+          map.setView(SITE_CONFIG.MAP_CENTER, SITE_CONFIG.MAP_DEFAULT_ZOOM);
+        }
+      } else {
+        map.setView(SITE_CONFIG.MAP_CENTER, SITE_CONFIG.MAP_DEFAULT_ZOOM);
+      }
     }
 
-    emptyState.hidden = true;
+    function updateMap() {
+      if (!map || !markerGroup) return;
+      markerGroup.clearLayers();
+      markers = {};
 
-    if (resetPage) {
-      displayedCount = Math.min(PAGE_SIZE, filteredHospitals.length);
-      list.innerHTML = filteredHospitals.slice(0, displayedCount)
-        .map(h => HospitalCard.render(h, { showDistance: GeoHelper.userLat != null }))
+      const withCoords = filteredHospitals.filter(h => h.latitude != null && h.longitude != null);
+      document.getElementById('map-count').textContent = `${withCoords.length} mapped`;
+
+      withCoords.forEach(h => {
+        const q = h.quality || {};
+        const marker = L.marker([h.latitude, h.longitude], { icon: createPinIcon(q.overall_score) });
+
+        const ratingHtml = q.overall_score != null
+          ? StarRating.render(q.overall_score, q.overall_star_rating, { size: 'sm', showScore: true })
+          : '<span style="font-size:12px;color:var(--grey-400)">Rating not available</span>';
+
+        const satHtml = q.mypsq?.overall_satisfaction_pct != null
+          ? `<div style="font-size:12px;color:var(--grey-600);margin-top:4px">Patient satisfaction: <strong>${Utils.formatPct(q.mypsq.overall_satisfaction_pct)}</strong></div>`
+          : '';
+
+        const loc = [h.town || h.district, h.state].filter(Boolean).join(', ');
+        const detailUrl = `hospital.html?id=${encodeURIComponent(h.hospital_id)}`;
+
+        marker.bindPopup(`
+          <div class="map-popup">
+            <div class="map-popup-name">${Utils.escapeHtml(h.hospital_name)}</div>
+            <div class="map-popup-loc">${Utils.escapeHtml(loc)}</div>
+            <div class="map-popup-rating">${ratingHtml}</div>
+            ${satHtml}
+            <div class="map-popup-actions">
+              <a class="map-popup-link" href="${detailUrl}">View Hospital →</a>
+            </div>
+          </div>`, { maxWidth: 250 });
+
+        marker.on('click', () => highlightCard(h.hospital_id));
+        markers[h.hospital_id] = marker;
+        markerGroup.addLayer(marker);
+      });
+
+      fitMapToResults();
+    }
+
+    function highlightCard(id) {
+      document.querySelectorAll('.hospital-card.highlighted').forEach(el => el.classList.remove('highlighted'));
+      const card = document.querySelector(`.hospital-card[data-id="${CSS.escape(id)}"]`);
+      if (card) {
+        card.classList.add('highlighted');
+        card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    }
+
+    function focusHospitalOnMap(id) {
+      const marker = markers[id];
+      if (!marker || !map || !markerGroup) return;
+      document.querySelectorAll('.hospital-card.highlighted').forEach(el => el.classList.remove('highlighted'));
+      const card = document.querySelector(`.hospital-card[data-id="${CSS.escape(id)}"]`);
+      if (card) card.classList.add('highlighted');
+
+      markerGroup.zoomToShowLayer(marker, () => {
+        marker.openPopup();
+      });
+    }
+
+    function renderCheckboxGroup(containerId, items, counts, selectedValues, expanded = false) {
+      const el = document.getElementById(containerId);
+      if (!el) return;
+
+      const selectedSet = new Set(selectedValues);
+      const showLimit   = 8;
+      const shouldExpand = expanded || items.slice(showLimit).some(item => selectedSet.has(item));
+      const visible     = shouldExpand ? items : items.slice(0, showLimit);
+
+      filterStore[containerId] = { items, counts };
+
+      const itemsHtml = visible.map(item => {
+        const checked = selectedSet.has(item) ? 'checked' : '';
+        return `
+          <label class="filter-check">
+            <input type="checkbox" value="${Utils.escapeHtml(item)}" ${checked} />
+            <span>${Utils.escapeHtml(item)}</span>
+            <span class="count">${counts[item] || 0}</span>
+          </label>`;
+      }).join('');
+
+      const moreHtml = !shouldExpand && items.length > showLimit
+        ? `<button type="button" class="btn btn-ghost btn-sm" style="margin-top:6px" data-expand-group="${containerId}">+ ${items.length - showLimit} more</button>`
+        : '';
+
+      el.innerHTML = itemsHtml + moreHtml;
+    }
+
+    function buildFilters() {
+      const states   = DataStore.getStates();
+      const types    = DataStore.getTypes();
+      const clusters = DataStore.getClusters();
+
+      const stateCount   = {};
+      const typeCount    = {};
+      const clusterCount = {};
+
+      allHospitals.forEach(h => {
+        if (h.state)         stateCount[h.state] = (stateCount[h.state] || 0) + 1;
+        if (h.hospital_type) typeCount[h.hospital_type] = (typeCount[h.hospital_type] || 0) + 1;
+        if (h.cluster_name)  clusterCount[h.cluster_name] = (clusterCount[h.cluster_name] || 0) + 1;
+      });
+
+      renderCheckboxGroup('state-filters',   states,   stateCount,   activeFilters.states);
+      renderCheckboxGroup('type-filters',    types,    typeCount,    activeFilters.types);
+      renderCheckboxGroup('cluster-filters', clusters, clusterCount, activeFilters.clusters);
+
+      document.getElementById('filter-specialist').checked = activeFilters.specialist;
+      document.getElementById('filter-lead').checked       = activeFilters.leadOnly;
+      document.getElementById('filter-has-rating').checked = activeFilters.hasRating;
+      document.getElementById('filter-has-mypsq').checked  = activeFilters.hasMypsq;
+      document.getElementById('filter-has-hpia').checked   = activeFilters.hasHpia;
+
+      const ratingVal = activeFilters.minRating != null ? String(activeFilters.minRating) : '';
+      const radio = document.querySelector(`input[name="rating-filter"][value="${CSS.escape(ratingVal)}"]`);
+      if (radio) radio.checked = true;
+    }
+
+    function syncSidebarCheckboxes() {
+      const syncGroup = (containerId, values) => {
+        const set = new Set(values);
+        document.querySelectorAll(`#${containerId} input[type="checkbox"]`).forEach(cb => {
+          cb.checked = set.has(cb.value);
+        });
+      };
+
+      syncGroup('state-filters',   activeFilters.states);
+      syncGroup('type-filters',    activeFilters.types);
+      syncGroup('cluster-filters', activeFilters.clusters);
+
+      document.getElementById('filter-specialist').checked = activeFilters.specialist;
+      document.getElementById('filter-lead').checked       = activeFilters.leadOnly;
+      document.getElementById('filter-has-rating').checked = activeFilters.hasRating;
+      document.getElementById('filter-has-mypsq').checked  = activeFilters.hasMypsq;
+      document.getElementById('filter-has-hpia').checked   = activeFilters.hasHpia;
+
+      const ratingVal = activeFilters.minRating != null ? String(activeFilters.minRating) : '';
+      const radio = document.querySelector(`input[name="rating-filter"][value="${CSS.escape(ratingVal)}"]`);
+      if (radio) radio.checked = true;
+    }
+
+    function applyAndRender(resetPage = true) {
+      let hospitals = [...allHospitals];
+
+      if (activeFilters.query)           hospitals = Utils.searchHospitals(hospitals, activeFilters.query);
+      if (activeFilters.states.length)   hospitals = hospitals.filter(h => activeFilters.states.includes(h.state));
+      if (activeFilters.types.length)    hospitals = hospitals.filter(h => activeFilters.types.includes(h.hospital_type));
+      if (activeFilters.clusters.length) hospitals = hospitals.filter(h => activeFilters.clusters.includes(h.cluster_name));
+      if (activeFilters.specialist)      hospitals = hospitals.filter(h => h.specialist_status === true);
+      if (activeFilters.leadOnly)        hospitals = hospitals.filter(h => (h.cluster_role || '').toLowerCase() === 'lead');
+      if (activeFilters.minRating != null) hospitals = hospitals.filter(h => (h.quality?.overall_score ?? -1) >= activeFilters.minRating);
+      if (activeFilters.hasRating)       hospitals = hospitals.filter(h => h.quality?.overall_score != null);
+      if (activeFilters.hasMypsq)        hospitals = hospitals.filter(h => h.quality?.mypsq?.status === 'available');
+      if (activeFilters.hasHpia)         hospitals = hospitals.filter(h => h.quality?.hpia?.status === 'available');
+
+      const sortKey = sortSelect.value;
+      hospitals = Utils.sortHospitals(hospitals, sortKey, GeoHelper.userLat, GeoHelper.userLng);
+
+      filteredHospitals = hospitals;
+      renderResults(resetPage);
+      updateActiveFilterChips();
+      updateMap();
+      updateUrl();
+    }
+
+    function renderResults(resetPage = true) {
+      if (filteredHospitals.length === 0) {
+        listEl.innerHTML = '';
+        emptyEl.hidden = false;
+        loadMoreBox.hidden = true;
+        countEl.innerHTML = 'No hospitals found';
+        return;
+      }
+
+      emptyEl.hidden = true;
+
+      if (resetPage || displayedCount === 0) {
+        displayedCount = Math.min(PAGE_SIZE, filteredHospitals.length);
+      } else {
+        displayedCount = Math.min(displayedCount, filteredHospitals.length);
+      }
+
+      const showDistance = GeoHelper.userLat != null;
+      listEl.innerHTML = filteredHospitals
+        .slice(0, displayedCount)
+        .map(h => HospitalCard.render(h, { showDistance }))
         .join('');
-    } else {
-      // Keep existing, just update count display
+
+      countEl.innerHTML = `Showing <strong>${displayedCount}</strong> of <strong>${filteredHospitals.length}</strong> hospitals`;
+      loadMoreBox.hidden = displayedCount >= filteredHospitals.length;
     }
 
-    countEl.innerHTML = `Showing <strong>${displayedCount}</strong> of <strong>${filteredHospitals.length}</strong> hospitals`;
-    loadMoreWrap.hidden = displayedCount >= filteredHospitals.length;
-  }
+    function loadMore() {
+      const next = Math.min(displayedCount + PAGE_SIZE, filteredHospitals.length);
+      const showDistance = GeoHelper.userLat != null;
+      const html = filteredHospitals
+        .slice(displayedCount, next)
+        .map(h => HospitalCard.render(h, { showDistance }))
+        .join('');
 
-  function loadMore() {
-    const next = Math.min(displayedCount + PAGE_SIZE, filteredHospitals.length);
-    const list = document.getElementById('hospital-list');
-    const newCards = filteredHospitals.slice(displayedCount, next)
-      .map(h => HospitalCard.render(h, { showDistance: GeoHelper.userLat != null }))
-      .join('');
-    list.insertAdjacentHTML('beforeend', newCards);
-    displayedCount = next;
-
-    const countEl = document.getElementById('results-count');
-    countEl.innerHTML = `Showing <strong>${displayedCount}</strong> of <strong>${filteredHospitals.length}</strong> hospitals`;
-    document.getElementById('load-more-wrap').hidden = displayedCount >= filteredHospitals.length;
-  }
-
-  // ── Active filter chips ──
-  function updateActiveFilterChips() {
-    const container = document.getElementById('active-filters');
-    const chips = [];
-
-    if (activeFilters.query) chips.push({ label: `"${activeFilters.query}"`, clear: () => { activeFilters.query = ''; document.getElementById('main-search').value = ''; applyAndRender(true); }});
-    activeFilters.states.forEach(s => chips.push({ label: s, clear: () => { activeFilters.states = activeFilters.states.filter(x => x !== s); document.querySelector(`#state-filters input[value="${s}"]`).checked = false; applyAndRender(true); }}));
-    activeFilters.types.forEach(t  => chips.push({ label: t, clear: () => { activeFilters.types  = activeFilters.types.filter(x => x !== t); applyAndRender(true); }}));
-    activeFilters.clusters.forEach(c => chips.push({ label: c, clear: () => { activeFilters.clusters = activeFilters.clusters.filter(x => x !== c); applyAndRender(true); }}));
-    if (activeFilters.specialist) chips.push({ label: 'Specialist', clear: () => { activeFilters.specialist = null; document.getElementById('filter-specialist').checked = false; applyAndRender(true); }});
-    if (activeFilters.minRating)  chips.push({ label: `${activeFilters.minRating}+ stars`, clear: () => { activeFilters.minRating = null; document.querySelector('input[name="rating-filter"][value=""]').checked = true; applyAndRender(true); }});
-
-    // Filter badge count
-    const badge = document.getElementById('filter-badge');
-    badge.hidden = chips.length === 0;
-    badge.textContent = chips.length;
-
-    if (chips.length === 0) { container.innerHTML = ''; return; }
-    container.innerHTML = chips.map((c, i) => `
-      <div class="filter-chip" role="listitem">
-        ${c.label}
-        <button class="filter-chip-remove" onclick="clearChip(${i})" aria-label="Remove filter ${c.label}">×</button>
-      </div>`).join('');
-
-    // Store clear functions
-    window._chipClearFns = chips.map(c => c.clear);
-  }
-
-  window.clearChip = function(i) { window._chipClearFns[i](); };
-
-  function clearAllFilters() {
-    activeFilters = { states: [], types: [], clusters: [], specialist: null, minRating: null, hasRating: false, hasMypsq: false, hasHpia: false, query: '' };
-    document.getElementById('main-search').value = '';
-    document.querySelectorAll('.filter-check input, input[name="rating-filter"]').forEach(el => {
-      if (el.type === 'radio' && el.value === '') el.checked = true;
-      else if (el.type !== 'radio') el.checked = false;
-    });
-    applyAndRender(true);
-    updateUrl();
-  }
-
-  // ── Map ──
-  function initMap() {
-    map = L.map('hospitals-map', {
-      center: SITE_CONFIG.MAP_CENTER,
-      zoom: SITE_CONFIG.MAP_DEFAULT_ZOOM,
-      zoomControl: true,
-    });
-
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution: '© <a href="https://openstreetmap.org">OpenStreetMap</a> contributors',
-      maxZoom: 18,
-    }).addTo(map);
-
-    markerGroup = L.markerClusterGroup({ maxClusterRadius: SITE_CONFIG.MAP_CLUSTER_RADIUS });
-    map.addLayer(markerGroup);
-  }
-
-  function updateMap() {
-    if (!map) return;
-    markerGroup.clearLayers();
-    markers = {};
-
-    const withCoords = filteredHospitals.filter(h => h.latitude && h.longitude);
-    document.getElementById('map-count').textContent = `${withCoords.length} hospitals`;
-
-    const blueIcon = L.divIcon({
-      html: `<div style="
-        width:28px;height:28px;border-radius:50% 50% 50% 0;
-        background:var(--color-primary);transform:rotate(-45deg);
-        border:2px solid white;box-shadow:0 2px 6px rgba(0,0,0,0.3);">
-      </div>`,
-      iconSize: [28, 28], iconAnchor: [14, 28], popupAnchor: [0, -30],
-      className: '',
-    });
-
-    withCoords.forEach(h => {
-      const q = h.quality || {};
-      const marker = L.marker([h.latitude, h.longitude], { icon: blueIcon });
-      const ratingHtml = q.overall_score != null
-        ? StarRating.render(q.overall_score, q.overall_star_rating, { size: 'sm', showScore: true })
-        : '<span style="font-size:12px;color:var(--grey-400)">Rating not available</span>';
-      const satisfactionHtml = q.mypsq?.overall_satisfaction_pct != null
-        ? `<div style="font-size:12px;color:var(--grey-600);margin-top:4px">
-             Patient satisfaction: <strong>${Utils.formatPct(q.mypsq.overall_satisfaction_pct)}</strong>
-           </div>` : '';
-
-      marker.bindPopup(`
-        <div class="map-popup">
-          <div class="map-popup-name">${h.hospital_name}</div>
-          <div class="map-popup-loc">${h.town || h.district || ''}, ${h.state}</div>
-          <div class="map-popup-rating">${ratingHtml}</div>
-          ${satisfactionHtml}
-          <a class="map-popup-link" href="hospital.html?id=${h.hospital_id}">View Hospital →</a>
-        </div>`, { maxWidth: 240 });
-
-      marker.on('click', () => highlightCard(h.hospital_id));
-      markers[h.hospital_id] = marker;
-      markerGroup.addLayer(marker);
-    });
-
-    if (withCoords.length > 0) {
-      try { map.fitBounds(markerGroup.getBounds(), { padding: [20, 20], maxZoom: 12 }); } catch(e) {}
+      listEl.insertAdjacentHTML('beforeend', html);
+      displayedCount = next;
+      countEl.innerHTML = `Showing <strong>${displayedCount}</strong> of <strong>${filteredHospitals.length}</strong> hospitals`;
+      loadMoreBox.hidden = displayedCount >= filteredHospitals.length;
     }
-  }
 
-  function highlightCard(id) {
-    document.querySelectorAll('.hospital-card.highlighted').forEach(el => el.classList.remove('highlighted'));
-    const card = document.querySelector(`.hospital-card[data-id="${id}"]`);
-    if (card) {
-      card.classList.add('highlighted');
-      card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    function updateActiveFilterChips() {
+      const container = document.getElementById('active-filters');
+      const chips = [];
+
+      if (activeFilters.query) {
+        chips.push({
+          label: `Search: "${activeFilters.query}"`,
+          clear: () => {
+            activeFilters.query = '';
+            searchInput.value = '';
+            applyAndRender(true);
+          },
+        });
+      }
+
+      activeFilters.states.forEach(s => {
+        chips.push({
+          label: s,
+          clear: () => {
+            activeFilters.states = activeFilters.states.filter(x => x !== s);
+            syncSidebarCheckboxes();
+            applyAndRender(true);
+          },
+        });
+      });
+
+      activeFilters.types.forEach(t => {
+        chips.push({
+          label: t,
+          clear: () => {
+            activeFilters.types = activeFilters.types.filter(x => x !== t);
+            syncSidebarCheckboxes();
+            applyAndRender(true);
+          },
+        });
+      });
+
+      activeFilters.clusters.forEach(c => {
+        chips.push({
+          label: c,
+          clear: () => {
+            activeFilters.clusters = activeFilters.clusters.filter(x => x !== c);
+            syncSidebarCheckboxes();
+            applyAndRender(true);
+          },
+        });
+      });
+
+      if (activeFilters.specialist) {
+        chips.push({
+          label: 'Specialist',
+          clear: () => {
+            activeFilters.specialist = false;
+            syncSidebarCheckboxes();
+            applyAndRender(true);
+          },
+        });
+      }
+
+      if (activeFilters.leadOnly) {
+        chips.push({
+          label: 'Lead Hospital',
+          clear: () => {
+            activeFilters.leadOnly = false;
+            syncSidebarCheckboxes();
+            applyAndRender(true);
+          },
+        });
+      }
+
+      if (activeFilters.minRating != null) {
+        chips.push({
+          label: `${activeFilters.minRating}+ stars`,
+          clear: () => {
+            activeFilters.minRating = null;
+            syncSidebarCheckboxes();
+            applyAndRender(true);
+          },
+        });
+      }
+
+      if (activeFilters.hasRating) {
+        chips.push({
+          label: 'Has overall rating',
+          clear: () => {
+            activeFilters.hasRating = false;
+            syncSidebarCheckboxes();
+            applyAndRender(true);
+          },
+        });
+      }
+
+      if (activeFilters.hasMypsq) {
+        chips.push({
+          label: 'Has patient satisfaction',
+          clear: () => {
+            activeFilters.hasMypsq = false;
+            syncSidebarCheckboxes();
+            applyAndRender(true);
+          },
+        });
+      }
+
+      if (activeFilters.hasHpia) {
+        chips.push({
+          label: 'Has HPIA score',
+          clear: () => {
+            activeFilters.hasHpia = false;
+            syncSidebarCheckboxes();
+            applyAndRender(true);
+          },
+        });
+      }
+
+      const badge = document.getElementById('filter-badge');
+      badge.hidden = chips.length === 0;
+      badge.textContent = String(chips.length);
+
+      chipClearFns = chips.map(c => c.clear);
+
+      container.innerHTML = chips.map((c, idx) => `
+        <div class="filter-chip" role="listitem">
+          <span>${Utils.escapeHtml(c.label)}</span>
+          <button type="button" class="filter-chip-remove" data-chip-idx="${idx}" aria-label="Remove filter ${Utils.escapeHtml(c.label)}">×</button>
+        </div>`).join('');
     }
-  }
 
-  // Highlight map marker when card is clicked
-  document.addEventListener('click', e => {
-    const card = e.target.closest('.hospital-card');
-    if (card) {
-      const id = card.dataset.id;
-      if (markers[id]) markers[id].openPopup();
-    }
-  });
-
-  // ── Location ──
-  async function useLocation() {
-    const btn = document.getElementById('location-btn-results');
-    btn.textContent = 'Finding…'; btn.disabled = true;
-    try {
-      const { lat, lng } = await GeoHelper.requestLocation();
-      allHospitals = Utils.addDistances(allHospitals, lat, lng);
-      document.getElementById('sort-closest').disabled = false;
-      document.getElementById('sort-select').value = 'closest';
+    function clearAllFilters() {
+      activeFilters = {
+        states: [],
+        types: [],
+        clusters: [],
+        specialist: false,
+        leadOnly: false,
+        minRating: null,
+        hasRating: false,
+        hasMypsq: false,
+        hasHpia: false,
+        query: '',
+      };
+      searchInput.value = '';
+      syncSidebarCheckboxes();
       applyAndRender(true);
-      Utils.toast('Showing hospitals nearest to you');
+    }
 
-      // Add "you are here" marker
-      L.marker([lat, lng], {
+    function setView(mode) {
+      currentView = mode === 'grid' ? 'grid' : 'list';
+      const listBtn = document.getElementById('list-view-btn');
+      const gridBtn = document.getElementById('grid-view-btn');
+      const isGrid  = currentView === 'grid';
+
+      listEl.classList.toggle('grid-view', isGrid);
+      listBtn.classList.toggle('active', !isGrid);
+      listBtn.setAttribute('aria-pressed', String(!isGrid));
+      gridBtn.classList.toggle('active', isGrid);
+      gridBtn.setAttribute('aria-pressed', String(isGrid));
+      updateUrl();
+    }
+
+    function updateUrl() {
+      const sort = sortSelect.value;
+      Utils.setUrlParams({
+        q:          activeFilters.query || null,
+        state:      activeFilters.states.length ? activeFilters.states.join(',') : null,
+        type:       activeFilters.types.length ? activeFilters.types.join(',') : null,
+        cluster:    activeFilters.clusters.length ? activeFilters.clusters.join(',') : null,
+        specialist: activeFilters.specialist ? '1' : null,
+        lead:       activeFilters.leadOnly ? '1' : null,
+        rating:     activeFilters.minRating != null ? String(activeFilters.minRating) : null,
+        hasRating:  activeFilters.hasRating ? '1' : null,
+        hasMypsq:   activeFilters.hasMypsq ? '1' : null,
+        hasHpia:    activeFilters.hasHpia ? '1' : null,
+        sort:       sort !== 'name_az' ? sort : null,
+        view:       currentView !== 'list' ? currentView : null,
+      }, true);
+    }
+
+    function hydrateStateFromUrl() {
+      const params = Utils.getUrlParams();
+      if (params.q) {
+        activeFilters.query = params.q;
+        searchInput.value = params.q;
+      }
+      if (params.state) {
+        activeFilters.states = params.state.split(',').map(s => s.trim()).filter(Boolean);
+      }
+      if (params.type) {
+        activeFilters.types = params.type.split(',').map(s => s.trim()).filter(Boolean);
+      }
+      if (params.cluster) {
+        activeFilters.clusters = params.cluster.split(',').map(s => s.trim()).filter(Boolean);
+      }
+      if (params.specialist === '1') activeFilters.specialist = true;
+      if (params.lead === '1')       activeFilters.leadOnly = true;
+      if (params.rating) {
+        const parsed = parseFloat(params.rating);
+        if (!Number.isNaN(parsed)) activeFilters.minRating = parsed;
+      }
+      if (params.hasRating === '1') activeFilters.hasRating = true;
+      if (params.hasMypsq === '1')  activeFilters.hasMypsq = true;
+      if (params.hasHpia === '1')   activeFilters.hasHpia = true;
+
+      if (params.lat && params.lng) {
+        const lat = parseFloat(params.lat);
+        const lng = parseFloat(params.lng);
+        if (Number.isFinite(lat) && Number.isFinite(lng)) {
+          GeoHelper.userLat = lat;
+          GeoHelper.userLng = lng;
+          allHospitals = Utils.addDistances(allHospitals, lat, lng);
+          document.getElementById('sort-closest').disabled = false;
+          addUserLocationMarker(lat, lng);
+        }
+      }
+
+      if (params.sort && sortSelect.querySelector(`option[value="${CSS.escape(params.sort)}"]`)) {
+        const opt = sortSelect.querySelector(`option[value="${CSS.escape(params.sort)}"]`);
+        if (!opt.disabled) sortSelect.value = params.sort;
+      }
+
+      if (params.view === 'grid') setView('grid');
+    }
+
+    function addUserLocationMarker(lat, lng) {
+      if (!map) return;
+      if (userMarker) userMarker.remove();
+      userMarker = L.marker([lat, lng], {
         icon: L.divIcon({
-          html: `<div style="width:14px;height:14px;border-radius:50%;background:#16a34a;border:3px solid white;box-shadow:0 0 0 3px rgba(22,163,74,0.3)"></div>`,
-          iconSize: [14, 14], iconAnchor: [7, 7], className: ''
-        })
+          html: `<div style="width:14px;height:14px;border-radius:50%;background:#16a34a;border:3px solid white;box-shadow:0 0 0 4px rgba(22,163,74,0.3)"></div>`,
+          iconSize: [14, 14],
+          iconAnchor: [7, 7],
+          className: '',
+        }),
       }).addTo(map).bindPopup('Your location');
-    } catch {
-      Utils.toast('Could not get your location. Check browser permissions.');
     }
-    btn.textContent = 'Near Me'; btn.disabled = false;
-  }
 
-  // ── View toggle (list / grid) ──
-  function setView(mode) {
-    const list = document.getElementById('hospital-list');
-    const listBtn = document.getElementById('list-view-btn');
-    const gridBtn = document.getElementById('grid-view-btn');
-    if (mode === 'grid') {
-      list.classList.add('grid-view');
-      listBtn.classList.remove('active'); listBtn.setAttribute('aria-pressed','false');
-      gridBtn.classList.add('active');    gridBtn.setAttribute('aria-pressed','true');
-    } else {
-      list.classList.remove('grid-view');
-      gridBtn.classList.remove('active'); gridBtn.setAttribute('aria-pressed','false');
-      listBtn.classList.add('active');    listBtn.setAttribute('aria-pressed','true');
+    async function useLocation() {
+      const btn = document.getElementById('location-btn-results');
+      const origHtml = btn.innerHTML;
+      btn.textContent = 'Finding…';
+      btn.disabled = true;
+
+      try {
+        const { lat, lng } = await GeoHelper.requestLocation();
+        allHospitals = Utils.addDistances(allHospitals, lat, lng);
+        document.getElementById('sort-closest').disabled = false;
+        sortSelect.value = 'closest';
+        addUserLocationMarker(lat, lng);
+        applyAndRender(true);
+        Utils.toast('Sorted by nearest hospitals to your location', 'success');
+      } catch {
+        Utils.toast('Could not access your location. Please check browser permissions.', 'warning');
+      } finally {
+        btn.innerHTML = origHtml;
+        btn.disabled = false;
+      }
     }
-  }
 
-  // ── URL state ──
-  function updateUrl() {
-    const params = {};
-    if (activeFilters.query)          params.q     = activeFilters.query;
-    if (activeFilters.states.length)  params.state = activeFilters.states[0];
-    const sort = document.getElementById('sort-select').value;
-    if (sort !== 'name_az') params.sort = sort;
-    Utils.setUrlParams(params, true);
-  }
+    function setupMobileControls() {
+      const filterBtn = document.getElementById('mobile-filter-btn');
+      const sidebar   = document.getElementById('filter-sidebar');
+      const mapToggle = document.getElementById('map-toggle-btn');
+      const mapLabel  = document.getElementById('map-toggle-label');
+      const mapCol    = document.getElementById('map-col');
 
-  // ── Mobile controls ──
-  function setupMobileControls() {
-    const filterBtn = document.getElementById('mobile-filter-btn');
-    const sidebar = document.getElementById('filter-sidebar');
-    const mapToggle = document.getElementById('map-toggle-btn');
-    const mapCol = document.getElementById('map-col');
+      const syncFilterBtn = () => {
+        filterBtn.style.display = window.innerWidth <= 760 ? 'inline-flex' : 'none';
+      };
+      syncFilterBtn();
+      window.addEventListener('resize', syncFilterBtn);
 
-    if (window.innerWidth <= 700) {
-      filterBtn.style.display = 'flex';
+      filterBtn.addEventListener('click', () => {
+        const open = sidebar.classList.toggle('mobile-open');
+        filterBtn.setAttribute('aria-expanded', String(open));
+      });
+
+      mapToggle.addEventListener('click', () => {
+        const open = mapCol.classList.toggle('mobile-open');
+        mapToggle.setAttribute('aria-expanded', String(open));
+        mapLabel.textContent = open ? 'Hide Interactive Map' : 'Show Interactive Map';
+        if (open && map) {
+          setTimeout(() => {
+            map.invalidateSize();
+            fitMapToResults();
+          }, 250);
+        }
+      });
     }
-    window.addEventListener('resize', () => {
-      filterBtn.style.display = window.innerWidth <= 700 ? 'flex' : 'none';
-    });
 
-    filterBtn.addEventListener('click', () => {
-      const open = sidebar.classList.toggle('mobile-open');
-      filterBtn.setAttribute('aria-expanded', open);
-    });
+    function bindEvents() {
+      searchInput.addEventListener('input', Utils.debounce(() => {
+        activeFilters.query = searchInput.value.trim();
+        applyAndRender(true);
+      }, 250));
 
-    mapToggle.addEventListener('click', () => {
-      const open = mapCol.classList.toggle('mobile-open');
-      mapToggle.setAttribute('aria-expanded', open);
-      if (open && map) setTimeout(() => map.invalidateSize(), 300);
-    });
-  }
+      searchInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          activeFilters.query = searchInput.value.trim();
+          applyAndRender(true);
+        }
+      });
 
-  // ── Debounce ──
-  function debounce(fn, ms) {
-    let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); };
-  }
+      document.getElementById('search-btn').addEventListener('click', () => {
+        activeFilters.query = searchInput.value.trim();
+        applyAndRender(true);
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === '/' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) {
+          e.preventDefault();
+          searchInput.focus();
+          searchInput.select();
+        }
+      });
+
+      sortSelect.addEventListener('change', () => applyAndRender(true));
+      document.getElementById('clear-filters-btn').addEventListener('click', clearAllFilters);
+      document.getElementById('empty-clear-btn').addEventListener('click', clearAllFilters);
+      document.getElementById('load-more-btn').addEventListener('click', loadMore);
+      document.getElementById('location-btn-results').addEventListener('click', useLocation);
+      document.getElementById('reset-map-btn').addEventListener('click', fitMapToResults);
+      document.getElementById('list-view-btn').addEventListener('click', () => setView('list'));
+      document.getElementById('grid-view-btn').addEventListener('click', () => setView('grid'));
+      document.getElementById('export-csv-btn').addEventListener('click', () => {
+        Utils.exportToCsv(filteredHospitals, 'my-hosp-star-hospitals.csv');
+      });
+
+      document.getElementById('filter-sidebar').addEventListener('change', (e) => {
+        const target = e.target;
+        if (target.closest('#state-filters')) {
+          activeFilters.states = [...document.querySelectorAll('#state-filters input:checked')].map(i => i.value);
+          applyAndRender(true);
+        } else if (target.closest('#type-filters')) {
+          activeFilters.types = [...document.querySelectorAll('#type-filters input:checked')].map(i => i.value);
+          applyAndRender(true);
+        } else if (target.closest('#cluster-filters')) {
+          activeFilters.clusters = [...document.querySelectorAll('#cluster-filters input:checked')].map(i => i.value);
+          applyAndRender(true);
+        } else if (target.id === 'filter-specialist') {
+          activeFilters.specialist = target.checked;
+          applyAndRender(true);
+        } else if (target.id === 'filter-lead') {
+          activeFilters.leadOnly = target.checked;
+          applyAndRender(true);
+        } else if (target.name === 'rating-filter') {
+          activeFilters.minRating = target.value ? parseFloat(target.value) : null;
+          applyAndRender(true);
+        } else if (['filter-has-rating', 'filter-has-mypsq', 'filter-has-hpia'].includes(target.id)) {
+          activeFilters.hasRating = document.getElementById('filter-has-rating').checked;
+          activeFilters.hasMypsq  = document.getElementById('filter-has-mypsq').checked;
+          activeFilters.hasHpia   = document.getElementById('filter-has-hpia').checked;
+          applyAndRender(true);
+        }
+      });
+
+      document.getElementById('filter-sidebar').addEventListener('click', (e) => {
+        const expandBtn = e.target.closest('[data-expand-group]');
+        if (!expandBtn) return;
+        const groupId = expandBtn.dataset.expandGroup;
+        const store = filterStore[groupId];
+        if (!store) return;
+
+        const currentSelected =
+          groupId === 'state-filters' ? activeFilters.states :
+          groupId === 'type-filters' ? activeFilters.types :
+          activeFilters.clusters;
+
+        renderCheckboxGroup(groupId, store.items, store.counts, currentSelected, true);
+      });
+
+      document.getElementById('active-filters').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-chip-idx]');
+        if (!btn) return;
+        const fn = chipClearFns[Number(btn.dataset.chipIdx)];
+        if (fn) fn();
+      });
+
+      listEl.addEventListener('click', (e) => {
+        if (e.target.closest('a, button')) return;
+        const card = e.target.closest('.hospital-card');
+        if (card?.dataset.id) {
+          focusHospitalOnMap(card.dataset.id);
+        }
+      });
+    }
+
+    async function loadDirectory(forceRefresh = false) {
+      listEl.innerHTML = Skeleton.cards(6);
+      emptyEl.hidden = true;
+      loadMoreBox.hidden = true;
+      countEl.textContent = 'Loading hospitals…';
+
+      try {
+        await DataStore.load(null, { forceRefresh });
+        allHospitals = DataStore.getAll();
+        if (!map) initMap();
+        hydrateStateFromUrl();
+        buildFilters();
+        applyAndRender(true);
+      } catch (err) {
+        console.error('Directory load failed:', err);
+        countEl.textContent = 'Could not load dataset';
+        listEl.innerHTML = `
+          <div class="empty-state">
+            <div class="empty-state-icon">⚠️</div>
+            <h3>Could not load hospital data</h3>
+            <p>Verify your Google Sheet ID in <code>assets/js/config.js</code> and ensure the sheet is shared publicly.</p>
+            <button type="button" class="btn btn-primary" id="retry-dir-btn">Retry Loading</button>
+          </div>`;
+        document.getElementById('retry-dir-btn')?.addEventListener('click', () => loadDirectory(true));
+      }
+    }
+
+    setupMobileControls();
+    bindEvents();
+    loadDirectory(false);
+  })();
   </script>
 </body>
 </html>
