@@ -115,6 +115,15 @@
       overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 120px;
     }
 
+    .mixed-weight-notice {
+      display: flex; align-items: flex-start; gap: var(--space-3);
+      background: #f5f3ff; border: 1px solid #ddd6fe;
+      border-radius: var(--radius-xl); padding: var(--space-3) var(--space-4);
+      margin-bottom: var(--space-4); font-size: var(--text-xs);
+      color: #5b21b6; line-height: 1.65;
+    }
+    .mixed-weight-notice strong { color: #4c1d95; }
+
     .visual-compare-card {
       background: var(--white); border: 1px solid var(--grey-200);
       border-radius: var(--radius-xl); padding: var(--space-6);
@@ -392,6 +401,14 @@
           </div>
         </div>
 
+        <div id="mixed-weight-notice" class="mixed-weight-notice" hidden>
+          <span style="font-size:1.1rem;line-height:1" aria-hidden="true">🏛️</span>
+          <div>
+            <strong>Mixed Weightage Schemes Selected:</strong>
+            This comparison includes both Standard KKM hospitals (<strong>HPIA 50% / Cluster 25%</strong> / MyPSQ 15% / Casemix 10%) and Special Institutions (<strong>HPIA 65% / Cluster 10%</strong> / MyPSQ 15% / Casemix 10%). Individual domain scores remain directly comparable on the 0–5 scale.
+          </div>
+        </div>
+
         <div id="compare-table-wrap" class="compare-table-wrap" hidden>
           <table class="compare-table" id="compare-table" aria-label="Hospital comparison table">
             <thead id="compare-thead"></thead>
@@ -502,6 +519,7 @@
     const selectorGrid = document.getElementById('selector-grid');
     const toolbar      = document.getElementById('compare-toolbar');
     const visualCard   = document.getElementById('visual-compare-card');
+    const mixedNotice  = document.getElementById('mixed-weight-notice');
     const tableWrap    = document.getElementById('compare-table-wrap');
     const emptyBox     = document.getElementById('compare-empty');
     const modalOverlay = document.getElementById('search-modal');
@@ -574,12 +592,14 @@
           const q = h?.quality || {};
           const href = `hospital.html?id=${encodeURIComponent(id)}`;
           const loc  = h ? [h.town || h.district, h.state].filter(Boolean).join(', ') : '';
+          const isSpecial = h && Utils.isSpecialInstitution(h);
 
           html.push(`
             <div class="selector-slot filled" style="border-top-color:${color}">
               <div class="selector-slot-num">
                 <span class="slot-color-dot" style="background:${color}"></span>
                 Hospital ${i + 1}
+                ${isSpecial ? '<span class="badge badge-special" style="margin-left:4px;font-size:0.62rem">Special</span>' : ''}
               </div>
               <div class="selector-hospital-name">
                 <a href="${href}">${Utils.escapeHtml(h ? h.hospital_name : id)}</a>
@@ -721,14 +741,32 @@
 
     function renderTable(hospitals) {
       if (hospitals.length === 0) {
-        tableWrap.hidden = true;
-        emptyBox.hidden  = false;
+        tableWrap.hidden   = true;
+        mixedNotice.hidden = true;
+        emptyBox.hidden    = false;
         return;
       }
 
       tableWrap.hidden = false;
       emptyBox.hidden  = true;
       const n = hospitals.length;
+
+      const specialCount = hospitals.filter(h => Utils.isSpecialInstitution(h)).length;
+      const allSpecial   = specialCount === n;
+      const mixedScheme  = specialCount > 0 && specialCount < n;
+      mixedNotice.hidden = !mixedScheme;
+
+      const hpiaTitle = allSpecial
+        ? 'HPIA (65% weight · Special Institution)'
+        : mixedScheme
+          ? 'HPIA (50% Standard / 65% Special)'
+          : 'HPIA (50% weight)';
+
+      const clusterTitle = allSpecial
+        ? 'Cluster Performance (10% weight · Special Institution)'
+        : mixedScheme
+          ? 'Cluster Performance (25% Standard / 10% Special)'
+          : 'Cluster Performance (25% weight)';
 
       document.getElementById('compare-thead').innerHTML = `
         <tr>
@@ -750,22 +788,29 @@
       const scoreFmt = v => (v != null ? `<strong>${Utils.formatScore(v)}</strong><span style="color:var(--grey-400)">/5</span>` : '—');
       const starFmt  = v => (v != null ? StarRating.render(v, null, { size: 'sm' }) : '—');
       const rateFmt  = v => (v != null ? StarRating.render(v, v, { size: 'sm', showScore: false }) : '—');
+      const schemeFmt = (v, h) => {
+        const s = Utils.getScoringWeights(h);
+        return s.isSpecial
+          ? `<span class="badge badge-special">Special (${Utils.escapeHtml(s.summary)})</span>`
+          : `<span style="font-size:var(--text-xs);color:var(--grey-600)">Standard (${Utils.escapeHtml(s.summary)})</span>`;
+      };
 
       const sections = [
         {
           title: 'Overview & Profile',
           rows: [
-            { label: 'Overall Quality', val: h => h.quality?.overall_score, fmt: starFmt, best: 'max' },
-            { label: 'Hospital Type',   val: h => h.hospital_type, fmt: txt },
-            { label: 'Specialist',      val: h => h.specialist_status === true ? 'Yes' : (h.specialist_status === false ? 'No' : null), fmt: txt },
-            { label: 'Cluster',         val: h => h.cluster_name, fmt: txt },
-            { label: 'Cluster Role',    val: h => h.cluster_role, fmt: txt },
-            { label: 'Bed Count',       val: h => h.bed_count, fmt: v => v ? v.toLocaleString() : '—' },
-            { label: 'Reporting Year',  val: h => h.data_year, fmt: txt },
+            { label: 'Overall Quality',  val: h => h.quality?.overall_score, fmt: starFmt, best: 'max' },
+            { label: 'Weightage Scheme', val: h => Utils.getScoringWeights(h).label, fmt: schemeFmt, note: 'HPIA / Cluster / MyPSQ / Casemix' },
+            { label: 'Hospital Type',    val: h => h.hospital_type, fmt: txt },
+            { label: 'Specialist',       val: h => h.specialist_status === true ? 'Yes' : (h.specialist_status === false ? 'No' : null), fmt: txt },
+            { label: 'Cluster',          val: h => h.cluster_name, fmt: txt },
+            { label: 'Cluster Role',     val: h => h.cluster_role, fmt: txt },
+            { label: 'Bed Count',        val: h => h.bed_count, fmt: v => v ? v.toLocaleString() : '—' },
+            { label: 'Reporting Year',   val: h => h.data_year, fmt: txt },
           ],
         },
         {
-          title: 'HPIA (50% weight)',
+          title: hpiaTitle,
           rows: [
             { label: 'HPIA Score',      val: h => h.quality?.hpia?.score, fmt: scoreFmt, best: 'max', status: h => h.quality?.hpia?.status },
             { label: 'HPIA Stars',      val: h => h.quality?.hpia?.star_rating, fmt: rateFmt, best: 'max' },
@@ -773,7 +818,7 @@
           ],
         },
         {
-          title: 'Cluster Performance (25% weight)',
+          title: clusterTitle,
           rows: [
             { label: 'Cluster Score',   val: h => h.quality?.cluster?.score, fmt: scoreFmt, best: 'max', status: h => h.quality?.cluster?.status },
             { label: 'Cluster Stars',   val: h => h.quality?.cluster?.star_rating, fmt: rateFmt, best: 'max' },
@@ -782,24 +827,24 @@
         {
           title: 'Patient Satisfaction — MyPSQ (15% weight)',
           rows: [
-            { label: 'PSQ Score',       val: h => h.quality?.mypsq?.score, fmt: scoreFmt, best: 'max', status: h => h.quality?.mypsq?.status },
-            { label: 'Satisfaction %',  val: h => h.quality?.mypsq?.overall_satisfaction_pct, fmt: v => v != null ? `${Math.round(v)}%` : '—', best: 'max' },
-            { label: 'Survey Period',   val: h => h.quality?.mypsq?.survey_period, fmt: txt },
-            { label: 'Survey Responses',val: h => h.quality?.mypsq?.response_count, fmt: v => v ? v.toLocaleString() : '—' },
+            { label: 'PSQ Score',        val: h => h.quality?.mypsq?.score, fmt: scoreFmt, best: 'max', status: h => h.quality?.mypsq?.status },
+            { label: 'Satisfaction %',   val: h => h.quality?.mypsq?.overall_satisfaction_pct, fmt: v => v != null ? `${Math.round(v)}%` : '—', best: 'max' },
+            { label: 'Survey Period',    val: h => h.quality?.mypsq?.survey_period, fmt: txt },
+            { label: 'Survey Responses', val: h => h.quality?.mypsq?.response_count, fmt: v => v ? v.toLocaleString() : '—' },
           ],
         },
         {
           title: 'Casemix (10% weight)',
           rows: [
-            { label: 'Casemix Score',   val: h => h.quality?.casemix?.score, fmt: scoreFmt, best: 'max', status: h => h.quality?.casemix?.status },
-            { label: 'Case Mix Index',  val: h => h.quality?.casemix?.case_mix_index, fmt: v => v != null ? Utils.formatScore(v, 2) : '—', note: 'Higher CMI = higher case complexity' },
+            { label: 'Casemix Score',  val: h => h.quality?.casemix?.score, fmt: scoreFmt, best: 'max', status: h => h.quality?.casemix?.status },
+            { label: 'Case Mix Index', val: h => h.quality?.casemix?.case_mix_index, fmt: v => v != null ? Utils.formatScore(v, 2) : '—', note: 'Higher CMI = higher case complexity' },
           ],
         },
         {
           title: 'CliSQI (Informational)',
           rows: [
-            { label: 'CliSQI Score',    val: h => h.quality?.clisqi?.score, fmt: scoreFmt, best: 'max', status: h => h.quality?.clisqi?.status },
-            { label: 'CliSQI Stars',    val: h => h.quality?.clisqi?.star_rating, fmt: rateFmt, best: 'max' },
+            { label: 'CliSQI Score', val: h => h.quality?.clisqi?.score, fmt: scoreFmt, best: 'max', status: h => h.quality?.clisqi?.status },
+            { label: 'CliSQI Stars', val: h => h.quality?.clisqi?.star_rating, fmt: rateFmt, best: 'max' },
           ],
         },
       ];
@@ -839,7 +884,7 @@
               const display =
                 v == null && status && status !== 'available'
                   ? `<span style="font-size:var(--text-xs);color:var(--grey-400)">${Utils.escapeHtml(DataStatus.LABELS[status] || 'Not available')}</span>`
-                  : row.fmt(v);
+                  : row.fmt(v, h);
               return `<td class="${isBest ? 'best-value' : ''}">
                 ${display}
                 ${isBest ? `<span class="best-badge">${badgeTxt}</span>` : ''}
@@ -873,6 +918,17 @@
         });
       }
 
+      const specialList = Utils.sortHospitals(all.filter(h => Utils.isSpecialInstitution(h)), 'rating_desc').slice(0, 4);
+      if (specialList.length >= 2) {
+        presets.push({
+          id: 'special_inst',
+          icon: '🏛️',
+          title: 'Special Institutions',
+          desc: specialList.map(h => h.hospital_name).join(' vs '),
+          ids: specialList.map(h => h.hospital_id),
+        });
+      }
+
       const topSat = Utils.sortHospitals(all.filter(h => h.quality?.mypsq?.overall_satisfaction_pct != null), 'satisfaction_desc').slice(0, 3);
       if (topSat.length >= 2) {
         presets.push({
@@ -881,27 +937,6 @@
           title: 'Highest Patient Satisfaction',
           desc: topSat.map(h => h.hospital_name).join(' vs '),
           ids: topSat.map(h => h.hospital_id),
-        });
-      }
-
-      const clusterGroups = {};
-      all.forEach(h => {
-        if (!h.cluster_name) return;
-        if (!clusterGroups[h.cluster_name]) clusterGroups[h.cluster_name] = [];
-        clusterGroups[h.cluster_name].push(h);
-      });
-      const bestCluster = Object.entries(clusterGroups)
-        .filter(([, list]) => list.length >= 2)
-        .sort((a, b) => b[1].length - a[1].length)[0];
-
-      if (bestCluster) {
-        const sample = bestCluster[1].slice(0, 4);
-        presets.push({
-          id: 'cluster_sample',
-          icon: '🏘️',
-          title: `Cluster: ${bestCluster[0]}`,
-          desc: `Compare ${sample.length} hospitals in the same cluster`,
-          ids: sample.map(h => h.hospital_id),
         });
       }
 
@@ -958,13 +993,17 @@
       modalResults.innerHTML = hospitals.map(h => {
         const already = selectedIds.includes(h.hospital_id);
         const q = h.quality || {};
+        const isSpecial = Utils.isSpecialInstitution(h);
         const sub = [h.district || h.town, h.state, h.hospital_type].filter(Boolean).join(' · ');
         return `
           <div class="modal-hospital-item ${already ? 'disabled' : ''}"
                data-pick-id="${Utils.escapeHtml(h.hospital_id)}"
                role="option" aria-selected="${already}" tabindex="${already ? '-1' : '0'}">
             <div class="modal-hospital-info">
-              <div class="modal-hospital-name">${Utils.escapeHtml(h.hospital_name)}</div>
+              <div class="modal-hospital-name">
+                ${Utils.escapeHtml(h.hospital_name)}
+                ${isSpecial ? '<span class="badge badge-special" style="margin-left:6px;font-size:0.65rem">Special</span>' : ''}
+              </div>
               <div class="modal-hospital-sub">${Utils.escapeHtml(sub)}</div>
             </div>
             ${q.overall_score != null ? StarRating.render(q.overall_score, q.overall_star_rating, { size: 'sm', showScore: true }) : ''}
