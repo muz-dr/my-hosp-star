@@ -54,8 +54,11 @@ const SITE_CONFIG = {
     'Hospital Wanita dan Kanak-Kanak, Likas',
     'Hospital Rehabilitasi Cheras',
     'Pusat Jantung Sarawak',
+    'Hospital Bahagia Ulu Kinta',
+    'Hospital Permai',
     'Institut Perubatan Respiratori',
-    'Pusat Darah Negara',
+    'Hospital Mesra Bukit Padang',
+    'Hospital Sentosa',
   ],
 
   // ── MAP DEFAULTS (MALAYSIA) ─────────────────────────────────
