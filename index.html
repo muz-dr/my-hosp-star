@@ -3,68 +3,101 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>My-Hosp-Star — KKM Hospital Quality & Patient Experience</title>
+  <title>My-Hosp-Star — KKM Hospital Quality &amp; Patient Experience</title>
   <meta name="description" content="Compare quality, patient satisfaction and performance indicators across KKM government hospitals in Malaysia." />
-  <meta property="og:title" content="Hospital Compare Malaysia" />
-  <meta property="og:description" content="Explore hospital quality, patient experience and performance across KKM hospitals." />
+  <meta property="og:title" content="My-Hosp-Star — KKM Hospital Quality &amp; Patient Experience" />
+  <meta property="og:description" content="Explore hospital quality, patient experience and performance across KKM hospitals in Malaysia." />
   <meta property="og:type" content="website" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="assets/css/main.css" />
   <style>
-    /* Homepage extras */
-    .how-it-works { padding: var(--space-16) 0; background: var(--white); }
+    .how-it-works { padding: var(--space-14) 0; background: var(--white); border-bottom: 1px solid var(--grey-100); }
     .steps-grid {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-      gap: var(--space-6); margin-top: var(--space-8);
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: var(--space-5); margin-top: var(--space-8);
     }
-    .step-card { text-align: center; padding: var(--space-5); }
+    .step-card {
+      text-align: center; padding: var(--space-6) var(--space-5);
+      background: var(--grey-50); border: 1px solid var(--grey-100);
+      border-radius: var(--radius-xl); transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+    }
+    .step-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
     .step-icon {
-      width: 56px; height: 56px; background: var(--blue-50);
+      width: 54px; height: 54px; background: var(--blue-50); border: 1px solid var(--blue-100);
       border-radius: var(--radius-xl); display: flex; align-items: center;
-      justify-content: center; margin: 0 auto var(--space-4); font-size: 1.5rem;
+      justify-content: center; margin: 0 auto var(--space-4); font-size: 1.45rem;
     }
     .step-title { font-family: var(--font-display); font-weight: 700; font-size: var(--text-base); margin-bottom: var(--space-2); }
-    .step-desc  { font-size: var(--text-sm); color: var(--grey-500); line-height: 1.6; }
+    .step-desc  { font-size: var(--text-sm); color: var(--grey-500); line-height: 1.65; }
 
-    .indicators-section { padding: var(--space-14) 0; }
+    .states-section { padding: var(--space-14) 0; background: var(--grey-50); }
+    .section-header-row {
+      display: flex; justify-content: space-between; align-items: flex-end;
+      gap: var(--space-4); flex-wrap: wrap; margin-bottom: var(--space-6);
+    }
+    .section-header-row .section-sub { margin-bottom: 0; }
+
+    .hospitals-preview { padding: var(--space-14) 0; background: var(--white); border-top: 1px solid var(--grey-100); }
+    .preview-controls {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: var(--space-4); flex-wrap: wrap; margin-bottom: var(--space-6);
+    }
+    .preview-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+      gap: var(--space-5);
+    }
+
+    .indicators-section { padding: var(--space-14) 0; background: var(--grey-50); border-top: 1px solid var(--grey-200); }
     .indicators-grid {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
       gap: var(--space-4); margin-top: var(--space-8);
     }
     .indicator-card {
       background: var(--white); border: 1px solid var(--grey-200);
       border-radius: var(--radius-xl); padding: var(--space-5);
       border-top: 3px solid var(--color-primary);
-      transition: box-shadow var(--transition-fast);
+      display: flex; flex-direction: column;
+      transition: box-shadow var(--transition-fast), transform var(--transition-fast);
     }
-    .indicator-card:hover { box-shadow: var(--shadow-md); }
+    .indicator-card:hover { box-shadow: var(--shadow-md); transform: translateY(-2px); }
     .indicator-card-abbr { font-family: var(--font-display); font-weight: 800; font-size: var(--text-2xl); color: var(--color-primary); margin-bottom: var(--space-2); }
-    .indicator-card-full { font-size: var(--text-sm); font-weight: 600; color: var(--grey-700); margin-bottom: var(--space-2); }
-    .indicator-card-desc { font-size: var(--text-xs); color: var(--grey-500); line-height: 1.6; }
+    .indicator-card-full { font-size: var(--text-sm); font-weight: 600; color: var(--grey-800); margin-bottom: var(--space-2); line-height: 1.4; }
+    .indicator-card-desc { font-size: var(--text-xs); color: var(--grey-500); line-height: 1.65; flex: 1; }
     .indicator-card-weight {
-      margin-top: var(--space-3); display: inline-block;
-      padding: 2px 8px; border-radius: 100px;
+      margin-top: var(--space-4); display: inline-block; align-self: flex-start;
+      padding: 3px 10px; border-radius: 100px;
       background: var(--blue-50); color: var(--blue-700);
       font-size: var(--text-xs); font-weight: 700;
     }
-    .hospitals-preview { padding: var(--space-14) 0; background: var(--grey-50); }
-    .preview-header {
-      display: flex; justify-content: space-between; align-items: center;
-      margin-bottom: var(--space-8); flex-wrap: wrap; gap: var(--space-4);
+
+    .disclaimer-banner {
+      background: var(--white); padding: var(--space-12) 0;
+      border-top: 1px solid var(--grey-200);
     }
-    .preview-grid {
-      display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-      gap: var(--space-5);
+    .disclaimer-box {
+      max-width: 780px; margin: 0 auto; text-align: center;
+      padding: var(--space-6); border-radius: var(--radius-2xl);
+      background: var(--grey-50); border: 1px solid var(--grey-200);
+    }
+    .emergency-pill {
+      display: inline-flex; align-items: center; gap: var(--space-2);
+      padding: 6px 14px; border-radius: 100px;
+      background: var(--color-danger-bg); color: var(--color-danger);
+      border: 1px solid #fecaca; font-size: var(--text-xs); font-weight: 700;
+      margin-top: var(--space-3);
+    }
+
+    @media (max-width: 640px) {
+      .preview-grid { grid-template-columns: 1fr; }
     }
   </style>
 </head>
 <body>
 
-  <!-- HEADER -->
   <header class="site-header" role="banner">
     <div class="container header-inner">
-      <a href="index.html" class="site-logo" aria-label="Hospital Compare Malaysia — Home">
+      <a href="index.html" class="site-logo" aria-label="My-Hosp-Star — Home">
         <div class="logo-icon" aria-hidden="true">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5">
             <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>
@@ -94,26 +127,24 @@
 
   <main id="main-content">
 
-    <!-- HERO -->
     <section class="hero" aria-labelledby="hero-title">
       <div class="container">
         <div class="hero-content">
-          <div class="hero-eyebrow" aria-hidden="true">
-            <span class="hero-eyebrow-dot"></span>
-            KKM Hospital Quality Platform · 2025 Data
+          <div class="hero-eyebrow">
+            <span class="hero-eyebrow-dot" aria-hidden="true"></span>
+            <span id="hero-eyebrow-text">KKM Hospital Quality Platform</span>
           </div>
           <h1 class="hero-title" id="hero-title">
             Compare Ministry of Health<br>
             <span class="accent">Malaysia Hospitals</span>
           </h1>
           <p class="hero-subtitle">
-            Explore quality indicators, patient satisfaction, and performance data
-            across KKM hospitals — transparent, accessible, and up to date.
+            Explore quality indicators, patient satisfaction, and performance benchmarks
+            across KKM hospitals — transparent, accessible, and continuously updated.
           </p>
 
-          <!-- Search -->
           <div class="hero-search" role="search">
-            <div class="search-input-wrap" style="position:relative;flex:1;min-width:200px">
+            <div class="search-input-wrap">
               <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                 <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
               </svg>
@@ -124,164 +155,191 @@
               <div class="autocomplete-dropdown" id="hero-autocomplete" role="listbox" aria-label="Hospital suggestions"></div>
             </div>
             <button class="hero-search-btn" id="hero-search-btn" type="button">Search Hospitals</button>
-            <button class="location-btn" id="use-location-btn" type="button" aria-label="Use my current location">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <button class="location-btn" id="use-location-btn" type="button" aria-label="Find hospitals near my current location">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                 <circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>
               </svg>
               Near Me
             </button>
           </div>
 
-          <!-- Stats — updated dynamically -->
           <div class="hero-stats" id="hero-stats" aria-label="Dataset summary">
             <div class="hero-stat">
               <span class="hero-stat-num" id="stat-hospitals">
-                <span class="skeleton" style="width:60px;height:28px;display:inline-block;border-radius:6px;vertical-align:middle"></span>
+                <span class="skeleton" style="width:54px;height:26px;display:inline-block;opacity:0.25"></span>
               </span>
               <span class="hero-stat-label">KKM Hospitals</span>
             </div>
             <div class="hero-stat">
               <span class="hero-stat-num" id="stat-states">
-                <span class="skeleton" style="width:40px;height:28px;display:inline-block;border-radius:6px;vertical-align:middle"></span>
+                <span class="skeleton" style="width:38px;height:26px;display:inline-block;opacity:0.25"></span>
               </span>
-              <span class="hero-stat-label">States & Federal Territories</span>
+              <span class="hero-stat-label">States &amp; Federal Territories</span>
             </div>
             <div class="hero-stat">
               <span class="hero-stat-num" id="stat-clusters">
-                <span class="skeleton" style="width:40px;height:28px;display:inline-block;border-radius:6px;vertical-align:middle"></span>
+                <span class="skeleton" style="width:38px;height:26px;display:inline-block;opacity:0.25"></span>
               </span>
               <span class="hero-stat-label">Hospital Clusters</span>
+            </div>
+            <div class="hero-stat">
+              <span class="hero-stat-num" id="stat-avg-score">
+                <span class="skeleton" style="width:64px;height:26px;display:inline-block;opacity:0.25"></span>
+              </span>
+              <span class="hero-stat-label">National Avg Quality</span>
             </div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- HOW IT WORKS -->
     <section class="how-it-works" aria-labelledby="how-title">
       <div class="container">
-        <div style="text-align:center;max-width:560px;margin:0 auto var(--space-4)">
+        <div style="text-align:center;max-width:580px;margin:0 auto">
           <h2 class="section-title" id="how-title">Make informed hospital decisions</h2>
-          <p class="section-sub">One place to search, compare, and understand hospital performance across Malaysia.</p>
+          <p class="section-sub" style="margin-bottom:0">One place to search, benchmark, and compare KKM hospital performance nationwide.</p>
         </div>
         <div class="steps-grid">
           <div class="step-card">
             <div class="step-icon" aria-hidden="true">🔍</div>
-            <h3 class="step-title">Search & Filter</h3>
-            <p class="step-desc">Find hospitals by name, state, district, postcode, type or cluster.</p>
+            <h3 class="step-title">Search &amp; Filter</h3>
+            <p class="step-desc">Find hospitals by name, state, district, postcode, specialist status, or hospital cluster.</p>
           </div>
           <div class="step-card">
             <div class="step-icon" aria-hidden="true">📍</div>
             <h3 class="step-title">Find Nearby</h3>
-            <p class="step-desc">Use your location to discover the nearest hospitals and their quality scores.</p>
+            <p class="step-desc">Use your location to discover the nearest KKM hospitals on an interactive map.</p>
           </div>
           <div class="step-card">
             <div class="step-icon" aria-hidden="true">📊</div>
             <h3 class="step-title">Explore Quality</h3>
-            <p class="step-desc">Dive into HPIA, CliSQI, Cluster, MyPSQ, and Casemix indicators.</p>
+            <p class="step-desc">Inspect HPIA, CliSQI, Cluster, MyPSQ patient satisfaction, and Casemix benchmarks.</p>
           </div>
           <div class="step-card">
             <div class="step-icon" aria-hidden="true">⚖️</div>
             <h3 class="step-title">Compare Side-by-Side</h3>
-            <p class="step-desc">Select up to 4 hospitals and compare performance across all indicators.</p>
+            <p class="step-desc">Select up to 4 hospitals and compare performance indicators with shareable links.</p>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- INDICATORS -->
-    <section class="indicators-section" aria-labelledby="indicators-title">
-      <div class="container">
-        <h2 class="section-title" id="indicators-title">Quality indicators explained</h2>
-        <p class="section-sub">Overall quality follows the KKM HPIA 2025 Weighted Min-Max-Normalization–Scoring methodology.</p>
-        <div class="indicators-grid">
-          <div class="indicator-card">
-            <div class="indicator-card-abbr">HPIA</div>
-            <div class="indicator-card-full">Hospital Performance Indicator for Accountability</div>
-            <div class="indicator-card-desc">Clinical Outcome, Quality Care, Responsiveness and Fair Financing & Governance.</div>
-            <span class="indicator-card-weight">50% weight</span>
-          </div>
-          <div class="indicator-card">
-            <div class="indicator-card-abbr" style="color:var(--teal-600)">Cluster</div>
-            <div class="indicator-card-full">Cluster Hospital Performance</div>
-            <div class="indicator-card-desc">Collaboration and resource sharing within geographically linked hospital clusters.</div>
-            <span class="indicator-card-weight">25% weight</span>
-          </div>
-          <div class="indicator-card">
-            <div class="indicator-card-abbr" style="color:#7c3aed">MyPSQ</div>
-            <div class="indicator-card-full">MyPSQ(2026) or Patient Satisfaction Questionnaire (PSQ-18)</div>
-            <div class="indicator-card-desc">Patient-reported experience scored in 7 Dimensions.</div>
-            <span class="indicator-card-weight">15% weight</span>
-          </div>
-          <div class="indicator-card">
-            <div class="indicator-card-abbr" style="color:#0369a1">Casemix</div>
-            <div class="indicator-card-full">Casemix Performance</div>
-            <div class="indicator-card-desc">Case complexity and resource efficiency relative to severity.</div>
-            <span class="indicator-card-weight">10% weight</span>
-          </div>
-          <div class="indicator-card">
-            <div class="indicator-card-abbr" style="color:#047857">CliSQI</div>
-            <div class="indicator-card-full">Clinical Services Quality Indicators</div>
-            <div class="indicator-card-desc">Specific clinical indicators by services.</div>
-            <span class="indicator-card-weight">Clinical Indicators</span>
-          </div>
-        </div>
-        <div style="text-align:center;margin-top:var(--space-8)">
-          <a href="pages/methodology.html" class="btn btn-outline btn-lg">Read full methodology →</a>
-        </div>
-      </div>
-    </section>
-
-    <!-- FEATURED PREVIEW -->
     <section class="hospitals-preview" aria-labelledby="preview-title">
       <div class="container">
-        <div class="preview-header">
+        <div class="section-header-row">
           <div>
-            <h2 class="section-title" id="preview-title">Browse hospitals</h2>
-            <p class="section-sub" id="preview-sub" style="margin-bottom:0">Loading from dataset…</p>
+            <h2 class="section-title" id="preview-title">Featured hospitals</h2>
+            <p class="section-sub" id="preview-sub">Loading hospital performance highlights…</p>
           </div>
           <a href="pages/hospitals.html" class="btn btn-primary">View all hospitals →</a>
         </div>
+
+        <div class="preview-controls">
+          <div class="tab-bar" role="tablist" aria-label="Featured hospital categories">
+            <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-preview-tab="top_rated">Top Rated</button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-preview-tab="satisfaction">Highest Satisfaction</button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-preview-tab="lead">Lead Specialist Hospitals</button>
+          </div>
+          <span id="preview-meta" style="font-size:var(--text-xs);color:var(--grey-500)"></span>
+        </div>
+
         <div class="preview-grid" id="preview-grid" aria-live="polite" aria-busy="true">
-          <!-- skeleton -->
           <div class="skeleton-card"><div class="skeleton skeleton-title"></div><div class="skeleton skeleton-line" style="width:50%"></div><div class="skeleton skeleton-line"></div></div>
           <div class="skeleton-card"><div class="skeleton skeleton-title"></div><div class="skeleton skeleton-line" style="width:60%"></div><div class="skeleton skeleton-line"></div></div>
           <div class="skeleton-card"><div class="skeleton skeleton-title"></div><div class="skeleton skeleton-line" style="width:55%"></div><div class="skeleton skeleton-line"></div></div>
         </div>
-        <div style="text-align:center;margin-top:var(--space-8)">
-          <a href="pages/hospitals.html" class="btn btn-secondary btn-lg">Search all hospitals</a>
+      </div>
+    </section>
+
+    <section class="states-section" aria-labelledby="states-title">
+      <div class="container">
+        <div class="section-header-row">
+          <div>
+            <h2 class="section-title" id="states-title">Browse by State &amp; Federal Territory</h2>
+            <p class="section-sub">Explore KKM hospital coverage and average quality ratings across Malaysia.</p>
+          </div>
+          <a href="pages/hospitals.html" class="btn btn-outline">Open Interactive Map →</a>
+        </div>
+        <div class="state-grid" id="states-grid" aria-live="polite">
+          <div class="skeleton-card"><div class="skeleton skeleton-title"></div><div class="skeleton skeleton-sub"></div></div>
+          <div class="skeleton-card"><div class="skeleton skeleton-title"></div><div class="skeleton skeleton-sub"></div></div>
+          <div class="skeleton-card"><div class="skeleton skeleton-title"></div><div class="skeleton skeleton-sub"></div></div>
+          <div class="skeleton-card"><div class="skeleton skeleton-title"></div><div class="skeleton skeleton-sub"></div></div>
         </div>
       </div>
     </section>
 
-    <!-- DISCLAIMER -->
-    <section style="background:var(--white);padding:var(--space-12) 0">
-      <div class="container" style="max-width:760px;text-align:center">
-        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--grey-300)" stroke-width="1.5" style="margin:0 auto var(--space-4)" aria-hidden="true">
-          <circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>
-        </svg>
-        <h2 style="font-size:var(--text-lg);margin-bottom:var(--space-3)">An information and comparison tool</h2>
-        <p style="font-size:var(--text-sm);color:var(--grey-500);line-height:1.8;margin-bottom:var(--space-3)">
-          Hospital performance indicators support informed comparison and should not be interpreted as a guarantee
-          of individual clinical outcomes. Hospital choice may depend on clinical needs, specialist availability,
-          referral requirements and other factors.
-        </p>
-        <p style="font-size:var(--text-sm);color:var(--color-danger);font-weight:600">
-          In an emergency, call 999 or go to your nearest emergency department immediately.
-        </p>
+    <section class="indicators-section" aria-labelledby="indicators-title">
+      <div class="container">
+        <div class="section-header-row">
+          <div>
+            <h2 class="section-title" id="indicators-title">Quality indicators explained</h2>
+            <p class="section-sub">Overall quality follows the KKM HPIA 2025 Weighted Min-Max-Normalization–Scoring methodology.</p>
+          </div>
+          <a href="pages/methodology.html" class="btn btn-outline">Read full methodology →</a>
+        </div>
+        <div class="indicators-grid">
+          <div class="indicator-card" style="border-top-color:var(--blue-600)">
+            <div class="indicator-card-abbr">HPIA</div>
+            <div class="indicator-card-full">Hospital Performance Indicator for Accountability</div>
+            <div class="indicator-card-desc">Clinical Outcome, Quality Care, Responsiveness, and Fair Financing &amp; Governance.</div>
+            <span class="indicator-card-weight">50% weight</span>
+          </div>
+          <div class="indicator-card" style="border-top-color:var(--teal-600)">
+            <div class="indicator-card-abbr" style="color:var(--teal-600)">Cluster</div>
+            <div class="indicator-card-full">Cluster Hospital Performance</div>
+            <div class="indicator-card-desc">Collaboration, care pathway coordination, and resource sharing within linked hospital clusters.</div>
+            <span class="indicator-card-weight" style="background:var(--teal-50);color:var(--teal-700)">25% weight</span>
+          </div>
+          <div class="indicator-card" style="border-top-color:#7c3aed">
+            <div class="indicator-card-abbr" style="color:#7c3aed">MyPSQ</div>
+            <div class="indicator-card-full">Patient Satisfaction Questionnaire (PSQ-18)</div>
+            <div class="indicator-card-desc">Patient-reported experience scored across 7 validated service dimensions.</div>
+            <span class="indicator-card-weight" style="background:#f5f3ff;color:#6d28d9">15% weight</span>
+          </div>
+          <div class="indicator-card" style="border-top-color:#0369a1">
+            <div class="indicator-card-abbr" style="color:#0369a1">Casemix</div>
+            <div class="indicator-card-full">Casemix Performance</div>
+            <div class="indicator-card-desc">Case complexity (CMI) and resource efficiency relative to clinical severity.</div>
+            <span class="indicator-card-weight" style="background:#f0f9ff;color:#0369a1">10% weight</span>
+          </div>
+          <div class="indicator-card" style="border-top-color:#047857">
+            <div class="indicator-card-abbr" style="color:#047857">CliSQI</div>
+            <div class="indicator-card-full">Clinical Services Quality Indicators</div>
+            <div class="indicator-card-desc">Specialty-specific clinical outcome indicators tracked at hospital level.</div>
+            <span class="indicator-card-weight" style="background:#ecfdf5;color:#047857">Informational</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="disclaimer-banner" aria-labelledby="disclaimer-title">
+      <div class="container">
+        <div class="disclaimer-box">
+          <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="var(--blue-500)" stroke-width="1.75" style="margin:0 auto var(--space-3)" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>
+          </svg>
+          <h2 id="disclaimer-title" style="font-size:var(--text-lg);margin-bottom:var(--space-2)">An information and comparison tool</h2>
+          <p style="font-size:var(--text-sm);color:var(--grey-600);line-height:1.8">
+            Hospital performance indicators support informed comparison and should not be interpreted as a guarantee
+            of individual clinical outcomes. Hospital choice depends on clinical needs, specialist availability,
+            and referral requirements.
+          </p>
+          <div class="emergency-pill">
+            🚨 In an emergency, call 999 or go to your nearest emergency department immediately.
+          </div>
+        </div>
       </div>
     </section>
 
   </main>
 
-  <!-- Compare tray -->
   <div class="compare-tray" id="compare-tray" role="region" aria-label="Hospital comparison" aria-live="polite"></div>
 
-  <!-- FOOTER -->
   <footer class="site-footer" role="contentinfo">
     <div class="container">
       <div class="footer-disclaimer">
-        This website is an information tool. It does not provide medical advice.
+        This website is an information tool and does not provide medical advice.
         Patient satisfaction reflects reported patient experience and should be considered alongside clinical and operational quality indicators.
         Data source: Ministry of Health Malaysia (Kementerian Kesihatan Malaysia).
       </div>
@@ -291,7 +349,7 @@
             <div class="footer-logo-text">My-Hosp-Star</div>
             <div class="footer-tagline">Transparent hospital quality data for the Malaysian public.</div>
           </div>
-          <p style="font-size:var(--text-xs);color:rgba(255,255,255,0.4);line-height:1.7">
+          <p style="font-size:var(--text-xs);color:rgba(255,255,255,0.45);line-height:1.7">
             Data source: Kementerian Kesihatan Malaysia (KKM).
           </p>
         </div>
@@ -310,18 +368,18 @@
           </div>
         </div>
         <div>
-          <div class="footer-col-title">Quick Links</div>
+          <div class="footer-col-title">Browse States</div>
           <div class="footer-links" id="footer-state-links">
             <a href="pages/hospitals.html?state=Selangor">Selangor</a>
-            <a href="pages/hospitals.html?state=W.P.+Kuala+Lumpur">Kuala Lumpur</a>
+            <a href="pages/hospitals.html?state=Kuala+Lumpur">Kuala Lumpur</a>
             <a href="pages/hospitals.html?state=Johor">Johor</a>
             <a href="pages/hospitals.html">All states →</a>
           </div>
         </div>
       </div>
       <div class="footer-bottom">
-        <span>© <span id="footer-year"></span> My-Hosp-Star</span>
-        <span>Data: Ministry of Health Malaysia · <a href="pages/about-data.html" style="color:rgba(255,255,255,0.5)">Data transparency</a></span>
+        <span>© <span data-current-year></span> My-Hosp-Star</span>
+        <span>Data: Ministry of Health Malaysia · <a href="pages/about-data.html">Data transparency</a></span>
       </div>
     </div>
   </footer>
@@ -331,104 +389,236 @@
   <script src="assets/js/app.js"></script>
   <script>
   (function initHomepage() {
-    document.getElementById('footer-year').textContent = new Date().getFullYear();
-
-    // ── 1. Wire up search immediately (before data loads) ──────────────
-    const input     = document.getElementById('hero-search-input');
-    const dropdown  = document.getElementById('hero-autocomplete');
-    const searchBtn = document.getElementById('hero-search-btn');
+    const input       = document.getElementById('hero-search-input');
+    const dropdown    = document.getElementById('hero-autocomplete');
+    const searchBtn   = document.getElementById('hero-search-btn');
     const locationBtn = document.getElementById('use-location-btn');
+    const previewGrid = document.getElementById('preview-grid');
+    const statesGrid  = document.getElementById('states-grid');
+
+    let activeTab = 'top_rated';
+    let acMatches = [];
+    let acIndex   = -1;
 
     function goToSearch() {
       const q = input.value.trim();
       window.location.href = 'pages/hospitals.html' + (q ? '?q=' + encodeURIComponent(q) : '');
     }
 
+    function closeAutocomplete() {
+      dropdown.classList.remove('open');
+      acIndex = -1;
+    }
+
+    function renderAutocomplete(query) {
+      if (query.length < 2 || !DataStore.loaded) {
+        closeAutocomplete();
+        return;
+      }
+      acMatches = Utils.searchHospitals(DataStore.getAll(), query).slice(0, 8);
+      acIndex   = -1;
+
+      if (!acMatches.length) {
+        closeAutocomplete();
+        return;
+      }
+
+      dropdown.innerHTML = acMatches.map((h, idx) => {
+        const sub   = [h.district || h.town, h.state].filter(Boolean).join(', ');
+        const score = h.quality?.overall_score;
+        return `
+          <div class="autocomplete-item" role="option" data-ac-idx="${idx}" tabindex="-1">
+            <svg class="autocomplete-item-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>
+            </svg>
+            <div class="autocomplete-item-main">
+              <div class="autocomplete-item-name">${Utils.escapeHtml(h.hospital_name)}</div>
+              <div class="autocomplete-item-sub">${Utils.escapeHtml(sub)}</div>
+            </div>
+            ${score != null ? `<span class="autocomplete-item-score">★ ${Utils.formatScore(score)}</span>` : ''}
+          </div>`;
+      }).join('');
+      dropdown.classList.add('open');
+    }
+
+    function highlightAcItem(nextIdx) {
+      const items = dropdown.querySelectorAll('.autocomplete-item');
+      if (!items.length) return;
+      items.forEach(el => el.classList.remove('focused'));
+      acIndex = (nextIdx + items.length) % items.length;
+      items[acIndex].classList.add('focused');
+      items[acIndex].scrollIntoView({ block: 'nearest' });
+    }
+
     searchBtn.addEventListener('click', goToSearch);
 
-    input.addEventListener('keydown', function(e) {
+    input.addEventListener('input', Utils.debounce(() => {
+      renderAutocomplete(input.value.trim());
+    }, 150));
+
+    input.addEventListener('keydown', (e) => {
+      if (dropdown.classList.contains('open')) {
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          highlightAcItem(acIndex + 1);
+          return;
+        }
+        if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          highlightAcItem(acIndex - 1);
+          return;
+        }
+        if (e.key === 'Enter' && acIndex >= 0 && acMatches[acIndex]) {
+          e.preventDefault();
+          window.location.href = `pages/hospital.html?id=${encodeURIComponent(acMatches[acIndex].hospital_id)}`;
+          return;
+        }
+      }
       if (e.key === 'Enter') goToSearch();
-      if (e.key === 'Escape') dropdown.classList.remove('open');
+      if (e.key === 'Escape') closeAutocomplete();
     });
 
-    input.addEventListener('input', function() {
-      const q = input.value.trim();
-      if (q.length < 2 || !DataStore.loaded) { dropdown.classList.remove('open'); return; }
-      const results = Utils.searchHospitals(DataStore.getAll(), q).slice(0, 8);
-      if (!results.length) { dropdown.classList.remove('open'); return; }
-      dropdown.innerHTML = results.map(h => `
-        <div class="autocomplete-item" tabindex="0"
-             onclick="window.location.href='pages/hospital.html?id=${h.hospital_id}'"
-             onkeydown="if(event.key==='Enter')window.location.href='pages/hospital.html?id=${h.hospital_id}'">
-          <svg class="autocomplete-item-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>
-          </svg>
-          <div>
-            <div class="autocomplete-item-name">${h.hospital_name}</div>
-            <div class="autocomplete-item-sub">${[h.district, h.state].filter(Boolean).join(', ')}</div>
-          </div>
-        </div>`).join('');
-      dropdown.classList.add('open');
+    dropdown.addEventListener('click', (e) => {
+      const item = e.target.closest('.autocomplete-item');
+      if (!item) return;
+      const match = acMatches[Number(item.dataset.acIdx)];
+      if (match) {
+        window.location.href = `pages/hospital.html?id=${encodeURIComponent(match.hospital_id)}`;
+      }
     });
 
-    document.addEventListener('click', function(e) {
-      if (!e.target.closest('.hero-search')) dropdown.classList.remove('open');
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.hero-search')) closeAutocomplete();
     });
 
-    locationBtn.addEventListener('click', async function() {
-      locationBtn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="animation:spin 1s linear infinite"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg><style>@keyframes spin{to{transform:rotate(360deg)}}</style> Finding…`;
+    locationBtn.addEventListener('click', async () => {
+      const origHtml = locationBtn.innerHTML;
+      locationBtn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="animation:spin 1s linear infinite"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg> Finding…`;
       locationBtn.disabled = true;
       try {
-        const pos = await new Promise((res, rej) =>
-          navigator.geolocation.getCurrentPosition(res, rej, { timeout: 10000 }));
-        window.location.href = `pages/hospitals.html?lat=${pos.coords.latitude}&lng=${pos.coords.longitude}&sort=closest`;
+        const { lat, lng } = await GeoHelper.requestLocation();
+        window.location.href = `pages/hospitals.html?lat=${encodeURIComponent(lat)}&lng=${encodeURIComponent(lng)}&sort=closest`;
       } catch {
-        alert('Could not get your location. Please check browser permissions.');
-        locationBtn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg> Near Me`;
+        Utils.toast('Could not access your location. Please check browser permissions.', 'warning');
+        locationBtn.innerHTML = origHtml;
         locationBtn.disabled = false;
       }
     });
 
-    // ── 2. Load data and update stats + preview ──────────────────────────
-    DataStore.load().then(function() {
-      const stats = DataStore.getStats();
+    function renderPreview(tabKey) {
+      activeTab = tabKey;
+      const all = DataStore.getAll();
+      let list  = [];
+      let label = '';
 
-      // Update stat counters
-      document.getElementById('stat-hospitals').textContent = stats.total;
-      document.getElementById('stat-states').textContent    = stats.states;
-      document.getElementById('stat-clusters').textContent  = stats.clusters;
+      if (tabKey === 'satisfaction') {
+        list  = Utils.sortHospitals(all.filter(h => h.quality?.mypsq?.overall_satisfaction_pct != null), 'satisfaction_desc').slice(0, 6);
+        label = 'Ranked by patient satisfaction (MyPSQ / PSQ-18)';
+      } else if (tabKey === 'lead') {
+        const leads = all.filter(h => h.cluster_role === 'Lead' || h.specialist_status === true);
+        list  = Utils.sortHospitals(leads, 'rating_desc').slice(0, 6);
+        label = 'Lead & specialist hospitals sorted by overall quality';
+      } else {
+        list  = Utils.sortHospitals(all, 'rating_desc').slice(0, 6);
+        label = 'Highest overall quality scores across KKM hospitals';
+      }
 
-      // Reporting year
-      const year = DataStore.meta.reporting_year;
-      document.getElementById('preview-sub').textContent =
-        'Showing top-rated hospitals' + (year ? ' · ' + year + ' data' : '');
+      document.getElementById('preview-meta').textContent = label;
+      previewGrid.setAttribute('aria-busy', 'false');
+      previewGrid.innerHTML = list.length
+        ? list.map(h => HospitalCard.render(h, { showDistance: false })).join('')
+        : '<div class="empty-state" style="grid-column:1/-1"><h3>No hospitals in this category yet</h3></div>';
+    }
 
-      // Featured hospitals grid (top 6 by overall score)
-      const preview = Utils.sortHospitals(DataStore.getAll(), 'rating_desc').slice(0, 6);
-      const grid    = document.getElementById('preview-grid');
-      grid.setAttribute('aria-busy', 'false');
-      grid.innerHTML = preview.length
-        ? preview.map(h => HospitalCard.render(h, { showDistance: false })).join('')
-        : '<p style="color:var(--grey-400);padding:var(--space-8)">No hospitals loaded yet.</p>';
-
-    }).catch(function(err) {
-      console.error('Data load failed:', err);
-      // Stats show dashes
-      document.getElementById('stat-hospitals').textContent = '—';
-      document.getElementById('stat-states').textContent    = '—';
-      document.getElementById('stat-clusters').textContent  = '—';
-      document.getElementById('preview-sub').textContent    = 'Could not load data';
-      document.getElementById('preview-grid').innerHTML = `
-        <div class="empty-state" style="grid-column:1/-1">
-          <div class="empty-state-icon">⚠️</div>
-          <h3>Could not load hospital data</h3>
-          <p style="font-size:var(--text-sm);color:var(--grey-500)">
-            Check that your Google Sheet ID is correct in <code>assets/js/config.js</code>
-            and the sheet is shared as "Anyone with the link → Viewer".
-          </p>
-        </div>`;
-      // Buttons still work for navigation even without data
+    document.querySelectorAll('[data-preview-tab]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-preview-tab]').forEach(b => {
+          b.classList.remove('active');
+          b.setAttribute('aria-selected', 'false');
+        });
+        btn.classList.add('active');
+        btn.setAttribute('aria-selected', 'true');
+        if (DataStore.loaded) renderPreview(btn.dataset.previewTab);
+      });
     });
+
+    function renderStatesExplorer() {
+      const byState = DataStore.getBenchmarks().byState;
+      const entries = Object.values(byState).sort((a, b) => b.count - a.count || a.state.localeCompare(b.state));
+
+      if (!entries.length) {
+        statesGrid.innerHTML = '<p class="text-muted">No state data available.</p>';
+        return;
+      }
+
+      statesGrid.innerHTML = entries.map(s => {
+        const href = `pages/hospitals.html?state=${encodeURIComponent(s.state)}`;
+        const ratingText = s.overall != null ? `★ ${Utils.formatScore(s.overall)} avg` : 'Ratings pending';
+        const specText   = s.specialistCount > 0 ? `${s.specialistCount} specialist` : 'View hospitals';
+        return `
+          <a href="${href}" class="state-card">
+            <div class="state-card-top">
+              <span class="state-card-name">${Utils.escapeHtml(s.state)}</span>
+              <span class="state-card-count">${s.count} ${s.count === 1 ? 'hospital' : 'hospitals'}</span>
+            </div>
+            <div class="state-card-meta">
+              <span>${Utils.escapeHtml(specText)}</span>
+              <span class="state-card-rating">${Utils.escapeHtml(ratingText)}</span>
+            </div>
+          </a>`;
+      }).join('');
+
+      const footerStates = document.getElementById('footer-state-links');
+      if (footerStates && entries.length >= 3) {
+        footerStates.innerHTML =
+          entries.slice(0, 4).map(s =>
+            `<a href="pages/hospitals.html?state=${encodeURIComponent(s.state)}">${Utils.escapeHtml(s.state)}</a>`
+          ).join('') +
+          '<a href="pages/hospitals.html">All states →</a>';
+      }
+    }
+
+    async function loadHomepageData(forceRefresh = false) {
+      try {
+        await DataStore.load(null, { forceRefresh });
+        const stats = DataStore.getStats();
+        const year  = DataStore.meta.reporting_year;
+
+        document.getElementById('hero-eyebrow-text').textContent =
+          'KKM Hospital Quality Platform' + (year ? ` · ${year} Data` : '');
+
+        document.getElementById('stat-hospitals').textContent = stats.total;
+        document.getElementById('stat-states').textContent    = stats.states;
+        document.getElementById('stat-clusters').textContent  = stats.clusters;
+        document.getElementById('stat-avg-score').textContent =
+          stats.avgOverall != null ? `${Utils.formatScore(stats.avgOverall)} / 5` : '—';
+
+        document.getElementById('preview-sub').textContent =
+          'Explore top performing facilities' + (year ? ` · ${year} reporting cycle` : '');
+
+        renderPreview(activeTab);
+        renderStatesExplorer();
+      } catch (err) {
+        console.error('Data load failed:', err);
+        document.getElementById('stat-hospitals').textContent = '—';
+        document.getElementById('stat-states').textContent    = '—';
+        document.getElementById('stat-clusters').textContent  = '—';
+        document.getElementById('stat-avg-score').textContent = '—';
+        document.getElementById('preview-sub').textContent    = 'Could not load hospital dataset';
+        previewGrid.setAttribute('aria-busy', 'false');
+        previewGrid.innerHTML = `
+          <div class="empty-state" style="grid-column:1/-1">
+            <div class="empty-state-icon">⚠️</div>
+            <h3>Could not load hospital data</h3>
+            <p>Check that your Google Sheet ID is configured in <code>assets/js/config.js</code> and shared as "Anyone with the link → Viewer".</p>
+            <button type="button" class="btn btn-primary" id="retry-load-btn">Retry Loading</button>
+          </div>`;
+        statesGrid.innerHTML = '';
+        document.getElementById('retry-load-btn')?.addEventListener('click', () => loadHomepageData(true));
+      }
+    }
+
+    loadHomepageData(false);
   })();
   </script>
 </body>
