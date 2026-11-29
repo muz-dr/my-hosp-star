@@ -1,17 +1,5 @@
-/**
- * MY-HOSP-STAR — Core Application
- * ============================================================
- * Shared data store, national/state benchmark calculations,
- * safe HTML utilities, star rating & card renderers,
- * compare tray, geolocation, and navigation helpers.
- */
-
 'use strict';
 
-/* ============================================================
-   UNIFIED CONFIG BRIDGE
-   Reads from window.SITE_CONFIG (config.js) with safe defaults
-   ============================================================ */
 const APP_CONFIG = (() => {
   const cfg = window.SITE_CONFIG || {};
   return {
@@ -36,13 +24,7 @@ const APP_CONFIG = (() => {
   };
 })();
 
-/* ============================================================
-   UTILS — formatting, XSS escaping, search, sort, CSV export
-   ============================================================ */
 const Utils = {
-  /**
-   * Escape untrusted text before injecting into HTML strings.
-   */
   escapeHtml(val) {
     if (val === undefined || val === null) return '';
     return String(val)
@@ -53,9 +35,6 @@ const Utils = {
       .replace(/'/g, '&#39;');
   },
 
-  /**
-   * Allow only safe http(s) URLs for external hospital links.
-   */
   sanitizeUrl(url) {
     if (!url) return null;
     const trimmed = String(url).trim();
@@ -110,9 +89,6 @@ const Utils = {
     return (deg * Math.PI) / 180;
   },
 
-  /**
-   * Sort hospitals cleanly; missing numeric metrics always sink to the bottom.
-   */
   sortHospitals(hospitals, sortKey, userLat, userLng) {
     const descNullLast = (aVal, bVal, aName, bName) => {
       const aHas = aVal !== undefined && aVal !== null;
@@ -152,9 +128,6 @@ const Utils = {
     });
   },
 
-  /**
-   * Null-safe text search across key hospital fields.
-   */
   searchHospitals(hospitals, query) {
     if (!query || query.trim().length < 2) return hospitals;
     const q = query.toLowerCase().trim();
@@ -226,8 +199,11 @@ const Utils = {
       'Hospital Wanita dan Kanak-Kanak, Likas',
       'Hospital Rehabilitasi Cheras',
       'Pusat Jantung Sarawak',
+      'Hospital Bahagia Ulu Kinta',
+      'Hospital Permai',
       'Institut Perubatan Respiratori',
-      'Pusat Darah Negara',
+      'Hospital Mesra Bukit Padang',
+      'Hospital Sentosa',
     ];
     const candidates = typeof hospital === 'string'
       ? [hospital]
@@ -316,9 +292,6 @@ const Utils = {
     this.toast(`Exported ${hospitals.length} hospitals to CSV`, 'success');
   },
 
-  /**
-   * Show non-blocking toast notification.
-   */
   toast(message, type = 'info', duration = 3200) {
     let container = document.querySelector('.notification');
     if (!container) {
@@ -349,9 +322,6 @@ const Utils = {
   },
 };
 
-/* ============================================================
-   DATA STORE — single source of truth + benchmark engine
-   ============================================================ */
 const DataStore = {
   hospitals: [],
   meta: {},
@@ -391,7 +361,6 @@ const DataStore = {
     const sheetId      = cfg.GOOGLE_SHEET_ID || '';
     const isConfigured = Boolean(sheetId && sheetId !== 'YOUR_SHEET_ID_HERE');
 
-    // ── Path A: Live Google Sheets (gviz) ────────────────────
     if (!urlOverride && isConfigured && window.SheetsLoader) {
       try {
         const result = await window.SheetsLoader.load(sheetId, {
@@ -413,7 +382,6 @@ const DataStore = {
       }
     }
 
-    // ── Path B: Static JSON fallback ─────────────────────────
     const isInPages = window.location.pathname.includes('/pages/');
     const jsonUrl =
       urlOverride ||
@@ -426,11 +394,10 @@ const DataStore = {
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       this.hospitals        = data.hospitals      || [];
-      this.meta             = data.meta           || {};
+      this.meta             = { ...(data.meta || {}), loaded_from: 'Static JSON Fallback' };
       this.scoringConfig    = data.scoring_config || {};
       this.loaded           = true;
       this._benchmarksCache = null;
-      console.log(`[DataStore] ✅ Loaded ${this.hospitals.length} hospitals from JSON fallback`);
       this._onDataReady();
     } catch (err) {
       console.error('[DataStore] JSON fallback also failed:', err);
@@ -445,11 +412,7 @@ const DataStore = {
     return this;
   },
 
-  /**
-   * Synchronise shared UI components (like Compare Tray) once data arrives.
-   */
   _onDataReady() {
-    // Prune stale compare IDs that no longer exist in the dataset
     const validIds = new Set(this.hospitals.map(h => h.hospital_id));
     const pruned   = this.compareList.filter(id => validIds.has(id));
     if (pruned.length !== this.compareList.length) {
@@ -498,10 +461,6 @@ const DataStore = {
     };
   },
 
-  /**
-   * Compute national & state averages + domain completeness metrics.
-   * Cached until data reloads.
-   */
   getBenchmarks() {
     if (this._benchmarksCache) return this._benchmarksCache;
 
@@ -524,7 +483,6 @@ const DataStore = {
       casemix:   avg(list.map(h => h.quality?.casemix?.score)),
     };
 
-    // Per-state rollups
     const byState = {};
     this.getStates().forEach(state => {
       const subset = list.filter(h => h.state === state);
@@ -543,7 +501,6 @@ const DataStore = {
       };
     });
 
-    // Data completeness metrics (powers About Data health dashboard)
     const countValid = (fn) => list.filter(fn).length;
     const completeness = {
       total:       list.length,
@@ -565,9 +522,6 @@ const DataStore = {
     return this._benchmarksCache;
   },
 
-  /**
-   * Return the nearest hospitals to a given hospital based on GPS coordinates.
-   */
   getNearby(hospital, limit = 4) {
     if (!hospital || hospital.latitude == null || hospital.longitude == null) return [];
     return this.hospitals
@@ -580,7 +534,6 @@ const DataStore = {
       .slice(0, limit);
   },
 
-  // ── Compare list management ───────────────────────────────
   addToCompare(id) {
     if (!id || this.compareList.includes(id)) return false;
     if (this.compareList.length >= APP_CONFIG.MAX_COMPARE) return false;
@@ -606,9 +559,7 @@ const DataStore = {
   _saveCompare() {
     try {
       sessionStorage.setItem('kkm_compare', JSON.stringify(this.compareList));
-    } catch {
-      // Ignore private browsing restrictions
-    }
+    } catch {}
   },
 
   _loadCompare() {
@@ -626,9 +577,6 @@ const DataStore = {
 
 DataStore._loadCompare();
 
-/* ============================================================
-   STAR RATING RENDERER
-   ============================================================ */
 const StarRating = {
   render(score, stars, opts = {}) {
     const { size = 'md', showScore = true, maxStars = 5 } = opts;
@@ -675,9 +623,6 @@ const StarRating = {
   },
 };
 
-/* ============================================================
-   DATA STATUS RENDERER
-   ============================================================ */
 const DataStatus = {
   LABELS: {
     available:      'Available',
@@ -704,9 +649,6 @@ const DataStatus = {
   },
 };
 
-/* ============================================================
-   HOSPITAL CARD RENDERER
-   ============================================================ */
 const HospitalCard = {
   _prefix() {
     return window.location.pathname.includes('/pages/') ? '' : 'pages/';
@@ -829,9 +771,6 @@ const HospitalCard = {
   },
 };
 
-/* ============================================================
-   COMPARE TRAY
-   ============================================================ */
 const CompareTray = {
   el: null,
 
@@ -892,9 +831,6 @@ const CompareTray = {
   },
 };
 
-/* ============================================================
-   GLOBAL & DELEGATED COMPARE HANDLERS
-   ============================================================ */
 function syncCompareButtons(id) {
   const inCompare = DataStore.inCompare(id);
   document.querySelectorAll(`[data-id="${CSS.escape(id)}"] .btn-compare, [data-compare-toggle="${CSS.escape(id)}"]`).forEach(btn => {
@@ -941,7 +877,6 @@ window.clearCompare = function() {
   CompareTray.render();
 };
 
-// Delegated listener for safe data-attribute compare buttons
 document.addEventListener('click', (e) => {
   const toggleBtn = e.target.closest('[data-compare-toggle]');
   if (toggleBtn) {
@@ -965,9 +900,6 @@ document.addEventListener('click', (e) => {
   }
 });
 
-/* ============================================================
-   GEOLOCATION HELPER
-   ============================================================ */
 const GeoHelper = {
   userLat: null,
   userLng: null,
@@ -991,9 +923,6 @@ const GeoHelper = {
   },
 };
 
-/* ============================================================
-   SKELETON LOADER
-   ============================================================ */
 const Skeleton = {
   card() {
     return `
@@ -1010,9 +939,6 @@ const Skeleton = {
   },
 };
 
-/* ============================================================
-   MOBILE NAV — clean toggle, outside-click & resize-safe
-   ============================================================ */
 function initMobileNav() {
   const btn = document.querySelector('.mobile-menu-btn');
   const nav = document.querySelector('.site-nav');
@@ -1026,7 +952,6 @@ function initMobileNav() {
 
   function openNav() {
     nav.classList.add('nav-open');
-    // Inline fallback keeps mobile drawer working immediately across all CSS versions
     nav.style.display       = 'flex';
     nav.style.flexDirection = 'column';
     nav.style.position      = 'absolute';
@@ -1047,7 +972,6 @@ function initMobileNav() {
     else openNav();
   });
 
-  // Close when clicking outside or pressing Escape
   document.addEventListener('click', (e) => {
     if (nav.classList.contains('nav-open') && !e.target.closest('.site-header')) {
       closeNav();
@@ -1061,7 +985,6 @@ function initMobileNav() {
     }
   });
 
-  // Clear mobile drawer styles if resized back to desktop width
   window.addEventListener('resize', () => {
     if (window.innerWidth > 768 && nav.classList.contains('nav-open')) {
       closeNav();
@@ -1069,9 +992,6 @@ function initMobileNav() {
   });
 }
 
-/* ============================================================
-   LOGO, FAVICON & FOOTER YEAR HELPERS
-   ============================================================ */
 function initLogoAndFavicon() {
   const inPages  = window.location.pathname.includes('/pages/');
   const rootPath = inPages ? '../' : './';
@@ -1119,9 +1039,6 @@ function initFooterYears() {
   });
 }
 
-/* ============================================================
-   BOOTSTRAPPING
-   ============================================================ */
 document.addEventListener('DOMContentLoaded', () => {
   initMobileNav();
   initLogoAndFavicon();
@@ -1129,7 +1046,6 @@ document.addEventListener('DOMContentLoaded', () => {
   CompareTray.init();
 });
 
-// Export globally for page-specific scripts
 window.AppConfig    = APP_CONFIG;
 window.DataStore    = DataStore;
 window.StarRating   = StarRating;
