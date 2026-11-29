@@ -224,6 +224,16 @@
         </section>
 
         <section class="about-card">
+          <h2>Data Source</h2>
+          <p>All hospital quality data displayed on <strong>My-Hosp-Star</strong> is sourced from <strong>Kementerian Kesihatan Malaysia (KKM)</strong> — the Ministry of Health Malaysia.</p>
+          <p>The dataset brings together HPIA, CliSQI, Cluster Performance, MyPSQ / PSQ-18 patient satisfaction, and Casemix indicators compiled under KKM's national hospital performance monitoring programme.</p>
+          <div class="info-box">
+            📋 <strong>Official source:</strong> Kementerian Kesihatan Malaysia (KKM) Hospital Performance Data.<br>
+            This portal reads directly from the curated dataset to provide accessible public comparison tools.
+          </div>
+        </section>
+
+        <section class="about-card">
           <h2>What This Data Shows — and Does Not Show</h2>
           <div class="scope-grid">
             <div class="scope-col does">
@@ -345,7 +355,21 @@
     const specialBox  = document.getElementById('special-check-box');
     const specialSum  = document.getElementById('special-check-summary');
     const specialGrid = document.getElementById('special-check-grid');
-// ... existing code ... -->
+
+    function renderHealth() {
+      const stats = DataStore.getStats();
+      const comp  = DataStore.getBenchmarks().completeness;
+      const meta  = DataStore.meta || {};
+      const loadedSource = meta.loaded_from || 'KKM Dataset';
+      const loadedAt = meta.loaded_at ? new Date(meta.loaded_at).toLocaleString('en-MY') : null;
+
+      statusText.textContent =
+        `Source: ${loadedSource}` +
+        (meta.cached ? ' (cached session)' : '') +
+        (loadedAt ? ` · Synced ${loadedAt}` : '');
+
+      downloadBtn.disabled = stats.total === 0;
+
       kpisEl.innerHTML = `
         <div class="health-kpi">
           <div class="health-kpi-label">Total Hospitals</div>
@@ -369,13 +393,13 @@
         </div>`;
 
       const domains = [
-        { key: 'overall',     label: 'Overall Star Rating',       color: '#0f3460' },
-        { key: 'hpia',        label: 'HPIA Score',                color: '#2563b8' },
-        { key: 'cluster',     label: 'Cluster Performance',       color: '#16a34a' },
+        { key: 'overall',     label: 'Overall Star Rating',          color: '#0f3460' },
+        { key: 'hpia',        label: 'HPIA Score',                   color: '#2563b8' },
+        { key: 'cluster',     label: 'Cluster Performance',          color: '#16a34a' },
         { key: 'mypsq',       label: 'Patient Satisfaction (MyPSQ)', color: '#7c3aed' },
-        { key: 'casemix',     label: 'Casemix Score',             color: '#0369a1' },
-        { key: 'clisqi',      label: 'CliSQI Score',              color: '#0f9580' },
-        { key: 'coordinates', label: 'Map GPS Coordinates',       color: '#d97706' },
+        { key: 'casemix',     label: 'Casemix Score',                color: '#0369a1' },
+        { key: 'clisqi',      label: 'CliSQI Score',                 color: '#0f9580' },
+        { key: 'coordinates', label: 'Map GPS Coordinates',          color: '#d97706' },
       ];
 
       compEl.innerHTML = domains.map(d => {
@@ -415,4 +439,42 @@
       specialGrid.innerHTML  = pillsHtml;
       specialBox.hidden      = expected.length === 0;
     }
-// ... existing code ... -->
+
+    async function loadPageData(forceRefresh = false) {
+      reloadBtn.disabled = true;
+      reloadBtn.textContent = forceRefresh ? 'Reloading…' : 'Loading…';
+
+      try {
+        await DataStore.load(null, { forceRefresh });
+        renderHealth();
+        if (forceRefresh) {
+          Utils.toast('Live Google Sheets data refreshed!', 'success');
+        }
+      } catch (err) {
+        console.error('About Data load failed:', err);
+        statusText.textContent = 'Could not connect to live dataset.';
+        kpisEl.innerHTML = `
+          <div class="health-kpi" style="grid-column:1/-1">
+            <div class="health-kpi-label">Connection Error</div>
+            <div class="health-kpi-sub" style="color:var(--color-danger)">
+              Verify <code>GOOGLE_SHEET_ID</code> in <code>assets/js/config.js</code> and ensure the sheet is shared as "Anyone with the link → Viewer".
+            </div>
+          </div>`;
+        compEl.innerHTML = '';
+        specialBox.hidden = true;
+      } finally {
+        reloadBtn.disabled = false;
+        reloadBtn.textContent = '↻ Reload Live Data';
+      }
+    }
+
+    reloadBtn.addEventListener('click', () => loadPageData(true));
+    downloadBtn.addEventListener('click', () => {
+      Utils.exportToCsv(DataStore.getAll(), 'my-hosp-star-full-dataset.csv');
+    });
+
+    loadPageData(false);
+  })();
+  </script>
+</body>
+</html>
