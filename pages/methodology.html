@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Methodology — My-Hosp-Star</title>
-  <meta name="description" content="How KKM hospital quality scores are calculated — HPIA, CliSQI, Cluster Performance, MyPSQ, Casemix, and interactive score simulator." />
+  <meta name="description" content="How KKM hospital quality scores are calculated — HPIA, CliSQI, Cluster Performance, MyPSQ, Casemix, Special Institutions, and interactive score simulator." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="../assets/css/main.css" />
@@ -111,6 +111,7 @@
     .formula-box.special .formula-tag {
       background: #ede9fe; color: #5b21b6;
     }
+
     .special-inst-box {
       background: #faf5ff; border: 1px solid #ddd6fe;
       border-radius: var(--radius-xl); padding: var(--space-4) var(--space-5);
@@ -150,7 +151,125 @@
       gap: var(--space-3); flex-wrap: wrap; margin-top: var(--space-4);
     }
     .sim-grid {
-/* ... existing code ... -->
+      display: grid; grid-template-columns: 1.2fr 0.9fr;
+      gap: var(--space-6); align-items: stretch;
+      margin-top: var(--space-5);
+    }
+    .sim-controls {
+      display: flex; flex-direction: column; gap: var(--space-4);
+      background: var(--grey-50); border: 1px solid var(--grey-200);
+      border-radius: var(--radius-xl); padding: var(--space-5);
+    }
+    .sim-row-head {
+      display: flex; justify-content: space-between; align-items: baseline;
+      gap: var(--space-2); margin-bottom: 6px;
+    }
+    .sim-row-label { font-size: var(--text-sm); font-weight: 700; color: var(--grey-900); }
+    .sim-row-weight { font-size: var(--text-xs); color: var(--grey-500); margin-left: 6px; }
+    .sim-row-val {
+      font-family: var(--font-display); font-weight: 800;
+      font-size: var(--text-base); color: var(--color-primary);
+      font-variant-numeric: tabular-nums;
+    }
+    .sim-slider {
+      width: 100%; accent-color: var(--color-primary);
+      cursor: pointer; height: 6px;
+    }
+    .sim-presets {
+      display: flex; flex-wrap: wrap; gap: var(--space-2);
+      padding-top: var(--space-3); border-top: 1px solid var(--grey-200);
+    }
+
+    .sim-output {
+      background: linear-gradient(155deg, var(--blue-900) 0%, var(--blue-700) 65%, var(--teal-700) 100%);
+      color: white; border-radius: var(--radius-xl); padding: var(--space-6);
+      display: flex; flex-direction: column; justify-content: space-between; gap: var(--space-5);
+      text-align: center;
+    }
+    .sim-output-label {
+      font-size: var(--text-xs); font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.06em; color: rgba(255,255,255,0.72);
+      margin-bottom: var(--space-2);
+    }
+    .sim-score-big {
+      font-family: var(--font-display); font-weight: 800;
+      font-size: 3rem; line-height: 1.05; color: white;
+      margin-bottom: var(--space-2); font-variant-numeric: tabular-nums;
+    }
+    .sim-score-big > span:last-child { font-size: var(--text-xl); color: rgba(255,255,255,0.55); font-weight: 600; }
+    .sim-output .stars { justify-content: center; }
+    .sim-output .star.empty { color: rgba(255,255,255,0.28); }
+    .sim-tier-badge {
+      display: inline-block; margin-top: var(--space-3);
+      padding: 4px 12px; border-radius: 100px;
+      background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.22);
+      font-size: var(--text-xs); font-weight: 700; color: #ccfbf1;
+    }
+    .sim-breakdown {
+      background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.14);
+      border-radius: var(--radius-lg); padding: var(--space-3) var(--space-4);
+      text-align: left; display: flex; flex-direction: column; gap: 6px;
+    }
+    .sim-contrib-row {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: var(--text-xs); color: rgba(255,255,255,0.82);
+    }
+    .sim-contrib-row strong {
+      color: white; font-family: var(--font-display); font-variant-numeric: tabular-nums;
+    }
+
+    @media (max-width: 900px) {
+      .sim-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 768px) {
+      .method-layout { grid-template-columns: 1fr; }
+      .method-nav { position: static; }
+      .method-section { padding: var(--space-4); }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="site-header" role="banner">
+    <div class="container header-inner">
+      <a href="../index.html" class="site-logo" aria-label="My-Hosp-Star — Home">
+        <div class="logo-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5">
+            <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>
+            <polyline points="9 22 9 12 15 12 15 22"/>
+          </svg>
+        </div>
+        <div class="logo-text">
+          <span class="logo-title">My-Hosp-Star</span>
+          <span class="logo-sub">Kementerian Kesihatan Malaysia</span>
+        </div>
+      </a>
+      <nav class="site-nav" aria-label="Main navigation">
+        <a href="../index.html" class="nav-link">Home</a>
+        <a href="hospitals.html" class="nav-link">Find Hospitals</a>
+        <a href="compare.html" class="nav-link">Compare</a>
+        <a href="methodology.html" class="nav-link active" aria-current="page">Methodology</a>
+        <a href="about-data.html" class="nav-link">About Data</a>
+      </nav>
+      <button class="mobile-menu-btn" aria-label="Open navigation menu" aria-expanded="false">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <section class="method-hero">
+    <div class="container">
+      <h1>Methodology</h1>
+      <p>How KKM hospital quality scores are calculated, how Standard and Special Institution weights work, and what each indicator measures.</p>
+    </div>
+  </section>
+
+  <main id="main-content" class="method-body">
+    <div class="container">
+      <div class="method-layout">
+
         <nav class="method-nav" aria-label="Methodology contents">
           <div class="method-nav-title">Contents</div>
           <a href="#overall" class="active">Overall Score</a>
@@ -182,7 +301,7 @@
                 (Casemix Score × 0.10)
               </div>
               <div class="formula-box special">
-                <span class="formula-tag">Special Institutions (7)</span><br>
+                <span class="formula-tag">Special Institutions (<span id="special-inst-count">10</span>)</span><br>
                 <strong>Overall Score</strong> =<br>
                 (HPIA Score × 0.65) +<br>
                 (Cluster Score × 0.10) +<br>
@@ -221,8 +340,11 @@
                 <span class="special-inst-pill">Hospital Wanita dan Kanak-Kanak, Likas</span>
                 <span class="special-inst-pill">Hospital Rehabilitasi Cheras</span>
                 <span class="special-inst-pill">Pusat Jantung Sarawak</span>
+                <span class="special-inst-pill">Hospital Bahagia Ulu Kinta</span>
+                <span class="special-inst-pill">Hospital Permai</span>
                 <span class="special-inst-pill">Institut Perubatan Respiratori</span>
-                <span class="special-inst-pill">Pusat Darah Negara</span>
+                <span class="special-inst-pill">Hospital Mesra Bukit Padang</span>
+                <span class="special-inst-pill">Hospital Sentosa</span>
               </div>
             </div>
 
@@ -288,8 +410,8 @@
 
               <div class="sim-output" aria-live="polite">
                 <div>
-                  <div class="sim-output-label" id="sim-output-label">Simulated Overall Quality · Standard</div>
-                  <div class="sim-score-big"><span id="sim-total" style="font-size:inherit;color:white">4.23</span><span> / 5</span></div>
+                  <div class="sim-output-label" id="sim-output-label">Simulated Overall Quality · Standard Hospital</div>
+                  <div class="sim-score-big"><span id="sim-total">4.23</span><span> / 5</span></div>
                   <div id="sim-stars"></div>
                   <div class="sim-tier-badge" id="sim-tier">Good performance</div>
                 </div>
@@ -302,95 +424,6 @@
             <div class="method-section-header">
               <div class="method-icon" style="background:var(--blue-50)" aria-hidden="true">📊</div>
               <h2 id="hpia-h">HPIA <span class="weight-pill">50% Standard · 65% Special</span></h2>
-            </div>
-            <p>The overall hospital quality score follows the KKM HPIA 2025 Weighted Min-Max-Normalization–Scoring Concept (MMNS-C). It combines four core quality domains into a single composite score on a 0–5 scale.</p>
-            <div class="formula-box">
-              <strong>Overall Score</strong> =<br>
-              (HPIA Score × 0.50) +<br>
-              (Cluster Score × 0.25) +<br>
-              (MyPSQ Score × 0.15) +<br>
-              (Casemix Score × 0.10)
-            </div>
-            <div class="table-wrap">
-              <table class="weight-table">
-                <thead><tr><th>Domain</th><th>Full Name</th><th>Weight</th></tr></thead>
-                <tbody>
-                  <tr><td>HPIA</td><td>Hospital Performance Indicator for Accountability</td><td>50%</td></tr>
-                  <tr><td>Cluster</td><td>Cluster Hospital Performance</td><td>25%</td></tr>
-                  <tr><td>MyPSQ</td><td>Malaysian Patient Satisfaction Questionnaire (PSQ-18)</td><td>15%</td></tr>
-                  <tr><td>Casemix</td><td>Casemix Performance</td><td>10%</td></tr>
-                </tbody>
-              </table>
-            </div>
-            <p>Where an official composite score is provided by KKM, that official figure is displayed directly. Exact calculation parameters may vary slightly based on periodic updates decided by the Technical Secretariat.</p>
-            <p>The domain weights are configurable and updated whenever KKM publishes revised methodology for new reporting cycles.</p>
-          </section>
-
-          <section class="method-section" id="simulator" aria-labelledby="sim-h">
-            <div class="method-section-header">
-              <div class="method-icon" style="background:#fffbeb" aria-hidden="true">🧮</div>
-              <h2 id="sim-h">Interactive Score Simulator</h2>
-            </div>
-            <p>Adjust each domain slider below to see how individual indicator scores contribute to a hospital's weighted composite score and star rating under the KKM 2025 framework.</p>
-
-            <div class="sim-grid">
-              <div class="sim-controls">
-                <div>
-                  <div class="sim-row-head">
-                    <span><span class="sim-row-label">HPIA</span><span class="sim-row-weight">(50% weight)</span></span>
-                    <span class="sim-row-val" id="sim-val-hpia">4.4</span>
-                  </div>
-                  <input type="range" class="sim-slider" id="sim-hpia" min="1" max="5" step="0.1" value="4.4" aria-label="HPIA score" />
-                </div>
-
-                <div>
-                  <div class="sim-row-head">
-                    <span><span class="sim-row-label">Cluster Performance</span><span class="sim-row-weight">(25% weight)</span></span>
-                    <span class="sim-row-val" id="sim-val-cluster">4.2</span>
-                  </div>
-                  <input type="range" class="sim-slider" id="sim-cluster" min="1" max="5" step="0.1" value="4.2" aria-label="Cluster performance score" />
-                </div>
-
-                <div>
-                  <div class="sim-row-head">
-                    <span><span class="sim-row-label">MyPSQ / Patient Satisfaction</span><span class="sim-row-weight">(15% weight)</span></span>
-                    <span class="sim-row-val" id="sim-val-mypsq">4.0</span>
-                  </div>
-                  <input type="range" class="sim-slider" id="sim-mypsq" min="1" max="5" step="0.1" value="4.0" aria-label="MyPSQ score" />
-                </div>
-
-                <div>
-                  <div class="sim-row-head">
-                    <span><span class="sim-row-label">Casemix</span><span class="sim-row-weight">(10% weight)</span></span>
-                    <span class="sim-row-val" id="sim-val-casemix">3.8</span>
-                  </div>
-                  <input type="range" class="sim-slider" id="sim-casemix" min="1" max="5" step="0.1" value="3.8" aria-label="Casemix score" />
-                </div>
-
-                <div class="sim-presets">
-                  <button type="button" class="btn btn-secondary btn-sm" data-sim-preset="4.8,4.7,4.6,4.5">Outstanding</button>
-                  <button type="button" class="btn btn-secondary btn-sm" data-sim-preset="4.2,4.0,3.9,3.8">Good</button>
-                  <button type="button" class="btn btn-secondary btn-sm" data-sim-preset="3.0,3.2,2.8,3.1">Average</button>
-                  <button type="button" class="btn btn-ghost btn-sm" data-sim-preset="4.4,4.2,4.0,3.8">Reset</button>
-                </div>
-              </div>
-
-              <div class="sim-output" aria-live="polite">
-                <div>
-                  <div class="sim-output-label">Simulated Overall Quality</div>
-                  <div class="sim-score-big"><span id="sim-total" style="font-size:inherit;color:white">4.23</span><span> / 5</span></div>
-                  <div id="sim-stars"></div>
-                  <div class="sim-tier-badge" id="sim-tier">Good performance</div>
-                </div>
-                <div class="sim-breakdown" id="sim-breakdown"></div>
-              </div>
-            </div>
-          </section>
-
-          <section class="method-section" id="hpia" aria-labelledby="hpia-h">
-            <div class="method-section-header">
-              <div class="method-icon" style="background:var(--blue-50)" aria-hidden="true">📊</div>
-              <h2 id="hpia-h">HPIA <span class="weight-pill">50% weight</span></h2>
             </div>
             <p><strong>Hospital Performance Indicator for Accountability (HPIA)</strong> is the primary quality instrument used by KKM to evaluate hospital accountability and outcomes. It covers four core dimensions:</p>
             <ul>
@@ -575,6 +608,19 @@
   <script src="../assets/js/app.js"></script>
   <script>
   (function initMethodologyPage() {
+    const specialList    = SITE_CONFIG.SPECIAL_INSTITUTIONS || [];
+    const specialCountEl = document.getElementById('special-inst-count');
+    const specialListEl  = document.getElementById('special-inst-list');
+
+    if (specialCountEl && specialList.length) {
+      specialCountEl.textContent = String(specialList.length);
+    }
+    if (specialListEl && specialList.length) {
+      specialListEl.innerHTML = specialList
+        .map(name => `<span class="special-inst-pill">${Utils.escapeHtml(name)}</span>`)
+        .join('');
+    }
+
     const stdWeights = SITE_CONFIG.SCORING_WEIGHTS || { hpia: 0.5, cluster: 0.25, mypsq: 0.15, casemix: 0.1 };
     const spcWeights = SITE_CONFIG.SPECIAL_SCORING_WEIGHTS || { hpia: 0.65, cluster: 0.1, mypsq: 0.15, casemix: 0.1 };
     let simScheme = 'standard';
@@ -653,4 +699,39 @@
     });
 
     Object.values(sliders).forEach(el => el.addEventListener('input', updateSimulator));
-// ... existing code ... -->
+
+    document.querySelectorAll('[data-sim-preset]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const [h, c, m, cx] = btn.dataset.simPreset.split(',');
+        sliders.hpia.value    = h;
+        sliders.cluster.value = c;
+        sliders.mypsq.value   = m;
+        sliders.casemix.value = cx;
+        updateSimulator();
+      });
+    });
+
+    updateSimulator();
+
+    const navLinks = document.querySelectorAll('.method-nav a');
+    const sections = ['overall', 'simulator', 'hpia', 'cluster', 'mypsq', 'casemix', 'clisqi', 'stars', 'data-quality'];
+    const observer = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          navLinks.forEach(a => a.classList.remove('active'));
+          const active = document.querySelector(`.method-nav a[href="#${entry.target.id}"]`);
+          if (active) active.classList.add('active');
+        }
+      });
+    }, { rootMargin: '-90px 0px -65% 0px' });
+
+    sections.forEach(id => {
+      const el = document.getElementById(id);
+      if (el) observer.observe(el);
+    });
+
+    DataStore.load().catch(() => {});
+  })();
+  </script>
+</body>
+</html>
