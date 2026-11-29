@@ -330,6 +330,11 @@
                   <input type="checkbox" id="filter-lead" />
                   <span>Lead Cluster Hospital</span>
                 </label>
+                <label class="filter-check">
+                  <input type="checkbox" id="filter-special" />
+                  <span>Special Institution</span>
+                  <span class="count" id="special-filter-count">0</span>
+                </label>
               </div>
             </div>
 
@@ -535,6 +540,7 @@
       clusters: [],
       specialist: false,
       leadOnly: false,
+      specialOnly: false,
       minRating: null,
       hasRating: false,
       hasMypsq: false,
@@ -711,8 +717,12 @@
       renderCheckboxGroup('type-filters',    types,    typeCount,    activeFilters.types);
       renderCheckboxGroup('cluster-filters', clusters, clusterCount, activeFilters.clusters);
 
+      const specialCount = allHospitals.filter(h => Utils.isSpecialInstitution(h)).length;
+      document.getElementById('special-filter-count').textContent = String(specialCount);
+
       document.getElementById('filter-specialist').checked = activeFilters.specialist;
       document.getElementById('filter-lead').checked       = activeFilters.leadOnly;
+      document.getElementById('filter-special').checked    = activeFilters.specialOnly;
       document.getElementById('filter-has-rating').checked = activeFilters.hasRating;
       document.getElementById('filter-has-mypsq').checked  = activeFilters.hasMypsq;
       document.getElementById('filter-has-hpia').checked   = activeFilters.hasHpia;
@@ -736,6 +746,7 @@
 
       document.getElementById('filter-specialist').checked = activeFilters.specialist;
       document.getElementById('filter-lead').checked       = activeFilters.leadOnly;
+      document.getElementById('filter-special').checked    = activeFilters.specialOnly;
       document.getElementById('filter-has-rating').checked = activeFilters.hasRating;
       document.getElementById('filter-has-mypsq').checked  = activeFilters.hasMypsq;
       document.getElementById('filter-has-hpia').checked   = activeFilters.hasHpia;
@@ -754,6 +765,7 @@
       if (activeFilters.clusters.length) hospitals = hospitals.filter(h => activeFilters.clusters.includes(h.cluster_name));
       if (activeFilters.specialist)      hospitals = hospitals.filter(h => h.specialist_status === true);
       if (activeFilters.leadOnly)        hospitals = hospitals.filter(h => (h.cluster_role || '').toLowerCase() === 'lead');
+      if (activeFilters.specialOnly)     hospitals = hospitals.filter(h => Utils.isSpecialInstitution(h));
       if (activeFilters.minRating != null) hospitals = hospitals.filter(h => (h.quality?.overall_score ?? -1) >= activeFilters.minRating);
       if (activeFilters.hasRating)       hospitals = hospitals.filter(h => h.quality?.overall_score != null);
       if (activeFilters.hasMypsq)        hospitals = hospitals.filter(h => h.quality?.mypsq?.status === 'available');
@@ -880,6 +892,17 @@
         });
       }
 
+      if (activeFilters.specialOnly) {
+        chips.push({
+          label: 'Special Institution',
+          clear: () => {
+            activeFilters.specialOnly = false;
+            syncSidebarCheckboxes();
+            applyAndRender(true);
+          },
+        });
+      }
+
       if (activeFilters.minRating != null) {
         chips.push({
           label: `${activeFilters.minRating}+ stars`,
@@ -944,6 +967,7 @@
         clusters: [],
         specialist: false,
         leadOnly: false,
+        specialOnly: false,
         minRating: null,
         hasRating: false,
         hasMypsq: false,
@@ -978,6 +1002,7 @@
         cluster:    activeFilters.clusters.length ? activeFilters.clusters.join(',') : null,
         specialist: activeFilters.specialist ? '1' : null,
         lead:       activeFilters.leadOnly ? '1' : null,
+        special:    activeFilters.specialOnly ? '1' : null,
         rating:     activeFilters.minRating != null ? String(activeFilters.minRating) : null,
         hasRating:  activeFilters.hasRating ? '1' : null,
         hasMypsq:   activeFilters.hasMypsq ? '1' : null,
@@ -1004,6 +1029,7 @@
       }
       if (params.specialist === '1') activeFilters.specialist = true;
       if (params.lead === '1')       activeFilters.leadOnly = true;
+      if (params.special === '1')    activeFilters.specialOnly = true;
       if (params.rating) {
         const parsed = parseFloat(params.rating);
         if (!Number.isNaN(parsed)) activeFilters.minRating = parsed;
@@ -1152,6 +1178,9 @@
           applyAndRender(true);
         } else if (target.id === 'filter-lead') {
           activeFilters.leadOnly = target.checked;
+          applyAndRender(true);
+        } else if (target.id === 'filter-special') {
+          activeFilters.specialOnly = target.checked;
           applyAndRender(true);
         } else if (target.name === 'rating-filter') {
           activeFilters.minRating = target.value ? parseFloat(target.value) : null;
