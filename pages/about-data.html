@@ -76,6 +76,31 @@
     .comp-bar-fill { height: 100%; border-radius: 100px; transition: width 0.6s ease; }
     .comp-count { font-size: var(--text-xs); color: var(--grey-500); }
 
+    .special-check-box {
+      margin-top: var(--space-5); padding-top: var(--space-5);
+      border-top: 1px solid var(--grey-200);
+    }
+    .special-check-head {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: var(--space-3); flex-wrap: wrap; margin-bottom: var(--space-3);
+    }
+    .special-check-grid {
+      display: flex; flex-wrap: wrap; gap: var(--space-2);
+    }
+    .special-check-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 5px 11px; border-radius: 100px;
+      font-size: var(--text-xs); font-weight: 600;
+      text-decoration: none;
+    }
+    .special-check-pill.matched {
+      background: #f0fdf4; color: #15803d; border: 1px solid #bbf7d0;
+    }
+    .special-check-pill.matched:hover { background: #dcfce7; text-decoration: none; }
+    .special-check-pill.missing {
+      background: var(--color-warning-bg); color: #92400e; border: 1px solid #fcd34d;
+    }
+
     .about-card {
       background: var(--white); border: 1px solid var(--grey-200);
       border-radius: var(--radius-xl); padding: var(--space-6);
@@ -186,14 +211,15 @@
             Indicator Coverage Across Hospitals
           </div>
           <div class="completeness-grid" id="completeness-grid"></div>
-        </section>
 
-        <section class="about-card">
-          <h2>Data Source &amp; Provenance</h2>
-          <p>All hospital quality indicators displayed on <strong>My-Hosp-Star</strong> are sourced from <strong>Kementerian Kesihatan Malaysia (KKM)</strong> — the Ministry of Health Malaysia.</p>
-          <p>The platform brings together HPIA (Hospital Performance Indicator for Accountability), CliSQI, Cluster Hospital Performance, MyPSQ/PSQ-18 patient satisfaction, and Casemix datasets published as part of KKM's hospital quality monitoring programme.</p>
-          <div class="info-box">
-            📋 <strong>Live Sheet Synchronisation:</strong> This portal reads directly from the published KKM My-Hosp-Star spreadsheet and caches results briefly in your browser session for fast navigation. Click <strong>Reload Live Data</strong> above at any time to pull the latest edits immediately.
+          <div class="special-check-box" id="special-check-box" hidden>
+            <div class="special-check-head">
+              <span style="font-size:var(--text-xs);font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--grey-500)">
+                Special Institution Weightage Match Check (65 / 10 / 15 / 10)
+              </span>
+              <span id="special-check-summary" style="font-size:var(--text-xs);font-weight:700;color:#6d28d9"></span>
+            </div>
+            <div class="special-check-grid" id="special-check-grid"></div>
           </div>
         </section>
 
@@ -236,10 +262,10 @@
         <section class="about-card">
           <h2>Source Values vs Displayed Values</h2>
           <ul>
-            <li><strong>Source values</strong> — the official numeric scores and star ratings provided in the KKM dataset</li>
+            <li><strong>Source values</strong> — the official numeric scores and star ratings provided in the KKM dataset (including pre-calculated composite scores for both Standard KKM hospitals at 50/25/15/10 and designated Special Institutions at 65/10/15/10)</li>
             <li><strong>Displayed values</strong> — rounded numeric scores (e.g., 1 decimal place) and half-star visual indicators for rapid scanning</li>
           </ul>
-          <p>National and state averages shown in benchmark charts are computed live from all hospitals that have valid numeric scores for each domain.</p>
+          <p>Official composite scores from KKM are never overwritten. National and state averages shown in benchmark charts are computed live from all hospitals that have valid numeric scores for each domain.</p>
         </section>
 
         <section class="about-card">
@@ -316,35 +342,15 @@
     const statusText  = document.getElementById('health-status-text');
     const kpisEl      = document.getElementById('health-kpis');
     const compEl      = document.getElementById('completeness-grid');
-
-    function formatLoadedTime(iso) {
-      if (!iso) return 'Just now';
-      try {
-        return new Date(iso).toLocaleString('en-MY', {
-          dateStyle: 'medium',
-          timeStyle: 'short',
-        });
-      } catch {
-        return iso;
-      }
-    }
-
-    function renderHealthDashboard() {
-      const stats      = DataStore.getStats();
-      const benchmarks = DataStore.getBenchmarks();
-      const comp       = benchmarks.completeness;
-      const meta       = DataStore.meta || {};
-      const sourceTxt  = meta.loaded_from || 'Static JSON fallback';
-      const cacheNote  = meta.cached ? ' (session cache)' : ' (fresh fetch)';
-
-      statusText.textContent = `Source: ${sourceTxt}${cacheNote} · Synced ${formatLoadedTime(meta.loaded_at)}`;
-      downloadBtn.disabled   = stats.total === 0;
-
+    const specialBox  = document.getElementById('special-check-box');
+    const specialSum  = document.getElementById('special-check-summary');
+    const specialGrid = document.getElementById('special-check-grid');
+// ... existing code ... -->
       kpisEl.innerHTML = `
         <div class="health-kpi">
           <div class="health-kpi-label">Total Hospitals</div>
           <div class="health-kpi-val">${stats.total}</div>
-          <div class="health-kpi-sub">${stats.clusters} hospital clusters</div>
+          <div class="health-kpi-sub">${stats.clusters} clusters · ${stats.specialInstitutions} Special Inst.</div>
         </div>
         <div class="health-kpi">
           <div class="health-kpi-label">Coverage</div>
@@ -386,41 +392,27 @@
             <div class="comp-count">${info.count} of ${comp.total} hospitals populated</div>
           </div>`;
       }).join('');
-    }
 
-    async function loadHealth(forceRefresh = false) {
-      reloadBtn.disabled = true;
-      reloadBtn.textContent = forceRefresh ? 'Refreshing…' : 'Loading…';
+      const expected = SITE_CONFIG.SPECIAL_INSTITUTIONS || [];
+      const allHosp  = DataStore.getAll();
+      let matchedCount = 0;
 
-      try {
-        await DataStore.load(null, { forceRefresh });
-        renderHealthDashboard();
-        if (forceRefresh) {
-          Utils.toast('Live dataset refreshed from Google Sheets!', 'success');
+      const pillsHtml = expected.map(targetName => {
+        const normTarget = Utils.normalizeInstitutionName(targetName);
+        const found = allHosp.find(h => {
+          const cands = [h.hospital_name, h.official_name].map(n => Utils.normalizeInstitutionName(n)).filter(Boolean);
+          return cands.some(c => c === normTarget || c.startsWith(`${normTarget} `));
+        });
+        if (found) {
+          matchedCount++;
+          const href = `hospital.html?id=${encodeURIComponent(found.hospital_id)}`;
+          return `<a href="${href}" class="special-check-pill matched" title="Matched to ${Utils.escapeHtml(found.hospital_name)}">✓ ${Utils.escapeHtml(targetName)}</a>`;
         }
-      } catch (err) {
-        console.error(err);
-        statusText.textContent = 'Could not connect to Google Sheets or fallback JSON.';
-        kpisEl.innerHTML = '';
-        compEl.innerHTML = `
-          <div class="empty-state" style="grid-column:1/-1">
-            <div class="empty-state-icon">⚠️</div>
-            <h3>Dataset unavailable</h3>
-            <p>Check your Google Sheet ID and sharing permissions in <code>assets/js/config.js</code>.</p>
-          </div>`;
-      } finally {
-        reloadBtn.disabled = false;
-        reloadBtn.textContent = '↻ Reload Live Data';
-      }
+        return `<span class="special-check-pill missing" title="Not matched in current sheet — check spelling in hospitals tab">⚠ ${Utils.escapeHtml(targetName)}</span>`;
+      }).join('');
+
+      specialSum.textContent = `${matchedCount} of ${expected.length} matched in dataset`;
+      specialGrid.innerHTML  = pillsHtml;
+      specialBox.hidden      = expected.length === 0;
     }
-
-    reloadBtn.addEventListener('click', () => loadHealth(true));
-    downloadBtn.addEventListener('click', () => {
-      Utils.exportToCsv(DataStore.getAll(), 'my-hosp-star-full-dataset.csv');
-    });
-
-    loadHealth(false);
-  })();
-  </script>
-</body>
-</html>
+// ... existing code ... -->
